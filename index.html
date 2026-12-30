@@ -68,6 +68,17 @@ $('files').onchange = () => {
   $('msg').textContent = '';
 };
 
+// Keeps words and common punctuation; drops unusual symbols and words the reader is unsure of (usually icons)
+const clean = data => data.lines.map(line => {
+  const words = line.words.filter(w => w.confidence >= 60 && (/[\p{L}\p{N}]/u.test(w.text) || /^[!-\/:-@\[-`{-~‘’“”–—…•·₱€£¥¢₹₩×÷±√π°©®™§¶∆]+$/u.test(w.text)));
+  if (!words.length) return null;
+  return {
+    text: words.map(w => w.text).join(' '),
+    baseline: line.baseline,
+    bbox: { x0: words[0].bbox.x0, x1: words[words.length - 1].bbox.x1, y0: line.bbox.y0, y1: line.bbox.y1 }
+  };
+}).filter(Boolean);
+
 async function load(file) {
   const img = new Image();
   img.src = URL.createObjectURL(file);
@@ -114,8 +125,8 @@ $('save').onclick = async () => {
           const { data } = await worker.recognize(big);
           const k = w / big.width;
           doc.setFont('helvetica', 'normal');
-          for (const line of data.lines) {
-            const text = line.text.trim(), b = line.bbox, unit = doc.getStringUnitWidth(text);
+          for (const line of clean(data)) {
+            const text = line.text, b = line.bbox, unit = doc.getStringUnitWidth(text);
             if (!unit) continue;
             doc.setFontSize((b.x1 - b.x0) * k * doc.internal.scaleFactor / unit);
             const base = line.baseline ? (line.baseline.y0 + line.baseline.y1) / 2 : b.y1;
@@ -163,17 +174,17 @@ $('photo').onchange = async () => {
     worker = await Tesseract.createWorker('eng', 1);
     const { data } = await worker.recognize(big);
     $('stage').append(img);
-    for (const line of data.lines) {
+    for (const line of clean(data)) {
       const b = line.bbox, d = document.createElement('div');
-      d.textContent = line.text.trim();
+      d.textContent = line.text;
       d.style.left = b.x0 / big.width * 100 + '%';
       d.style.top = b.y0 / big.height * 100 + '%';
       d.style.fontSize = (b.y1 - b.y0) / big.width * 100 + 'cqw';
       $('stage').append(d);
       if (d.offsetWidth) d.style.transform = 'scaleX(' + (b.x1 - b.x0) / big.width * $('stage').clientWidth / d.offsetWidth + ')';
     }
-    $('all').value = data.text;
-    $('status').textContent = data.text.trim() ? 'Long-press the text on your photo to select it.' : 'No text found. Try a clearer photo.';
+    $('all').value = clean(data).map(l => l.text).join('\n');
+    $('status').textContent = $('all').value ? 'Long-press the text on your photo to select it.' : 'No text found. Try a clearer photo.';
   } catch (e) {
     $('status').textContent = 'Could not read this photo. Check your internet or try a JPG or PNG.';
   }
