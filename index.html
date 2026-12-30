@@ -26,43 +26,88 @@ input,textarea,.primary{width:100%}
 <div>Made for you. Your files stay on your phone.</div>
 
 <nav>
-  <button aria-current="page">Save as PDF</button>
+  <button aria-current="page">Images to PDF</button>
   <!-- next features get their buttons here -->
 </nav>
 
 <section id="pdf">
-  <label for="title">Title</label>
-  <input id="title" placeholder="My note">
-  <label for="text">Your text</label>
-  <textarea id="text" rows="10" placeholder="Type or paste here"></textarea>
-  <button class="primary" id="save">Save as PDF</button>
+  <label for="files">Choose photos</label>
+  <input id="files" type="file" accept="image/*" multiple>
+  <p>Pages follow the order your phone lists them below.</p>
+  <ol id="list"></ol>
+  <label><input type="checkbox" id="ocr" checked style="width:auto"> Make printed text selectable (slower)</label>
+  <button class="primary" id="save">Make PDF</button>
   <p id="msg" role="status"></p>
 </section>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-$('save').onclick = () => {
-  const title = $('title').value.trim();
-  const text = $('text').value;
-  if (!text.trim()) return $('msg').textContent = 'Type some text first.';
-  if (!window.jspdf) return $('msg').textContent = 'The PDF tool did not load. Check your internet and refresh.';
+$('files').onchange = () => {
+  $('list').replaceChildren(...[...$('files').files].map(f => {
+    const li = document.createElement('li');
+    li.textContent = f.name;
+    return li;
+  }));
+  $('msg').textContent = '';
+};
 
-  const doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' });
-  let y = 20;
-  const write = (content, size, style) => {
-    doc.setFont('helvetica', style).setFontSize(size);
-    for (const line of doc.splitTextToSize(content, 170)) {
-      if (y > 280) { doc.addPage(); y = 20; }
-      doc.text(line, 20, y);
-      y += size * 0.5;
+async function load(file) {
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  try { await img.decode(); } finally { URL.revokeObjectURL(img.src); }
+  const scale = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * scale);
+  c.height = Math.round(img.naturalHeight * scale);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, 0, 0, c.width, c.height);
+  return { data: c.toDataURL('image/jpeg', 0.92), w: c.width, h: c.height };
+}
+
+$('save').onclick = async () => {
+  const files = [...$('files').files];
+  if (!files.length) return $('msg').textContent = 'Choose at least one photo.';
+  if (!window.jspdf) return $('msg').textContent = 'The PDF tool did not load. Check your internet and refresh.';
+  $('save').disabled = true;
+  $('msg').textContent = 'Making your PDF...';
+  let name = '', worker, missed = false;
+  try {
+    let doc;
+    for (const file of files) {
+      name = file.name;
+      $('msg').textContent = 'Working on ' + name + '...';
+      const p = await load(file);
+      const w = 210, h = w * p.h / p.w, dir = w > h ? 'l' : 'p';
+      if (!doc) doc = new jspdf.jsPDF({ unit: 'mm', format: [w, h], orientation: dir });
+      else doc.addPage([w, h], dir);
+      doc.addImage(p.data, 'JPEG', 0, 0, w, h);
+      if ($('ocr').checked && !missed) {
+        try {
+          worker = worker || await Tesseract.createWorker('eng', 0, { legacyCore: true, legacyLang: true }, { load_system_dawg: '0', load_freq_dawg: '0' });
+          const { data } = await worker.recognize(p.data);
+          const k = w / p.w;
+          doc.setFont('helvetica', 'normal');
+          for (const word of data.symbols) {
+            const b = word.bbox, unit = doc.getStringUnitWidth(word.text);
+            if (!unit) continue;
+            doc.setFontSize((b.x1 - b.x0) * k * doc.internal.scaleFactor / unit);
+            doc.text(word.text, b.x0 * k, b.y1 * k, { renderingMode: 'invisible' });
+          }
+        } catch (e) { missed = true; }
+      }
     }
-  };
-  if (title) { write(title, 18, 'bold'); y += 4; }
-  write(text, 12, 'normal');
-  doc.save((title.replace(/[^\p{L}\p{N} _-]/gu, '') || 'note') + '.pdf');
-  $('msg').textContent = 'PDF created. Check your Downloads.';
+    doc.save('photos.pdf');
+    $('msg').textContent = missed ? 'PDF created, but text reading failed, so some text is not selectable.' : 'PDF created. Check your Downloads.';
+  } catch (e) {
+    $('msg').textContent = 'Could not use ' + name + '. Try a JPG or PNG photo.';
+  }
+  if (worker) await worker.terminate();
+  $('save').disabled = false;
 };
 </script>
 </body>
