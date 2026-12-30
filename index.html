@@ -88,15 +88,24 @@ $('save').onclick = async () => {
       doc.addImage(p.data, 'JPEG', 0, 0, w, h);
       if ($('ocr').checked && !missed) {
         try {
-          worker = worker || await Tesseract.createWorker('eng', 0, { legacyCore: true, legacyLang: true }, { load_system_dawg: '0', load_freq_dawg: '0' });
-          const { data } = await worker.recognize(p.data);
-          const k = w / p.w;
+          worker = worker || await Tesseract.createWorker('eng', 1, {}, { load_system_dawg: '0', load_freq_dawg: '0' });
+          const img = new Image();
+          img.src = p.data;
+          await img.decode();
+          const z = p.w < 2000 ? 2 : 1;
+          const big = document.createElement('canvas');
+          big.width = p.w * z;
+          big.height = p.h * z;
+          big.getContext('2d').drawImage(img, 0, 0, big.width, big.height);
+          const { data } = await worker.recognize(big);
+          const k = w / big.width;
           doc.setFont('helvetica', 'normal');
-          for (const word of data.symbols) {
-            const b = word.bbox, unit = doc.getStringUnitWidth(word.text);
+          for (const line of data.lines) {
+            const text = line.text.trim(), b = line.bbox, unit = doc.getStringUnitWidth(text);
             if (!unit) continue;
             doc.setFontSize((b.x1 - b.x0) * k * doc.internal.scaleFactor / unit);
-            doc.text(word.text, b.x0 * k, b.y1 * k, { renderingMode: 'invisible' });
+            const base = line.baseline ? (line.baseline.y0 + line.baseline.y1) / 2 : b.y1;
+            doc.text(text, b.x0 * k, base * k, { renderingMode: 'invisible' });
           }
         } catch (e) { missed = true; }
       }
