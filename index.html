@@ -18,6 +18,10 @@ nav button[aria-current],.primary{background:var(--accent);border-color:var(--ac
 label{display:block;margin:12px 0 4px;font-weight:600}
 input,textarea,.primary{width:100%}
 .primary{margin-top:16px;font-weight:600}
+#stage{position:relative;container-type:inline-size}
+#stage img{display:block;width:100%;user-select:none}
+#stage div{position:absolute;white-space:pre;line-height:1;color:transparent;transform-origin:left top;user-select:text}
+#stage ::selection{background:rgba(91,75,214,.4)}
 </style>
 </head>
 <body>
@@ -26,7 +30,8 @@ input,textarea,.primary{width:100%}
 <div>Made for you. Your files stay on your phone.</div>
 
 <nav>
-  <button aria-current="page">Images to PDF</button>
+  <button aria-current="page" data-tab="pdf">Images to PDF</button>
+  <button data-tab="lens">Copy text</button>
   <!-- next features get their buttons here -->
 </nav>
 
@@ -38,6 +43,15 @@ input,textarea,.primary{width:100%}
   <label><input type="checkbox" id="ocr" checked style="width:auto"> Make printed text selectable (slower)</label>
   <button class="primary" id="save">Make PDF</button>
   <p id="msg" role="status"></p>
+</section>
+<section id="lens" hidden>
+  <label for="photo">Choose a photo</label>
+  <input id="photo" type="file" accept="image/*">
+  <p id="status" role="status"></p>
+  <div id="stage"></div>
+  <label for="all">All text</label>
+  <textarea id="all" rows="8"></textarea>
+  <button class="primary" id="copy">Copy all</button>
 </section>
 </main>
 
@@ -117,6 +131,64 @@ $('save').onclick = async () => {
   }
   if (worker) await worker.terminate();
   $('save').disabled = false;
+};
+
+for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => {
+  for (const t of document.querySelectorAll('nav button')) {
+    t.removeAttribute('aria-current');
+    $(t.dataset.tab).hidden = t !== tab;
+  }
+  tab.setAttribute('aria-current', 'page');
+};
+
+$('photo').onchange = async () => {
+  const file = $('photo').files[0];
+  if (!file) return;
+  if (!window.Tesseract) return $('status').textContent = 'The text reader did not load. Check your internet and refresh.';
+  $('photo').disabled = true;
+  $('stage').replaceChildren();
+  $('all').value = '';
+  $('status').textContent = 'Reading your photo...';
+  let worker;
+  try {
+    const p = await load(file);
+    const img = new Image();
+    img.src = p.data;
+    await img.decode();
+    const z = p.w < 2000 ? 2 : 1;
+    const big = document.createElement('canvas');
+    big.width = p.w * z;
+    big.height = p.h * z;
+    big.getContext('2d').drawImage(img, 0, 0, big.width, big.height);
+    worker = await Tesseract.createWorker('eng', 1);
+    const { data } = await worker.recognize(big);
+    $('stage').append(img);
+    for (const line of data.lines) {
+      const b = line.bbox, d = document.createElement('div');
+      d.textContent = line.text.trim();
+      d.style.left = b.x0 / big.width * 100 + '%';
+      d.style.top = b.y0 / big.height * 100 + '%';
+      d.style.fontSize = (b.y1 - b.y0) / big.width * 100 + 'cqw';
+      $('stage').append(d);
+      if (d.offsetWidth) d.style.transform = 'scaleX(' + (b.x1 - b.x0) / big.width * $('stage').clientWidth / d.offsetWidth + ')';
+    }
+    $('all').value = data.text;
+    $('status').textContent = data.text.trim() ? 'Long-press the text on your photo to select it.' : 'No text found. Try a clearer photo.';
+  } catch (e) {
+    $('status').textContent = 'Could not read this photo. Check your internet or try a JPG or PNG.';
+  }
+  if (worker) await worker.terminate();
+  $('photo').disabled = false;
+};
+
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('all').value);
+    $('status').textContent = 'Copied.';
+  } catch (e) {
+    $('all').select();
+    $('status').textContent = 'Press and hold the text, then tap Copy.';
+  }
 };
 </script>
 </body>
