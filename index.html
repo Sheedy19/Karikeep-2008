@@ -29,6 +29,8 @@ input,textarea,.primary{width:100%}
 <h1>Her Toolbox</h1>
 <div>Made for you. Your files stay on your phone.</div>
 
+<label><input type="checkbox" id="peso" checked style="width:auto"> Prices are in pesos (read £ and $ as ₱)</label>
+
 <nav>
   <button aria-current="page" data-tab="pdf">Images to PDF</button>
   <button data-tab="lens">Copy text</button>
@@ -49,6 +51,11 @@ input,textarea,.primary{width:100%}
   <input id="photo" type="file" accept="image/*">
   <p id="status" role="status"></p>
   <div id="stage"></div>
+  <label for="key">Gemini API key</label>
+  <input id="key" type="password" autocomplete="off" placeholder="Paste once; saved in this browser">
+  <button class="primary" id="ai">Read with AI</button>
+  <p>This sends the photo to Google, which may use it and let people review it. No IDs, private chats or passwords.</p>
+  <p id="aimsg" role="status"></p>
   <label for="all">All text</label>
   <textarea id="all" rows="8"></textarea>
   <button class="primary" id="copy">Copy all</button>
@@ -69,11 +76,17 @@ $('files').onchange = () => {
 };
 
 // Keeps words and common punctuation; drops unusual symbols and words the reader is unsure of (usually icons)
+// The English reader has no peso sign, and often reads a lone "I" as "|"
+const fix = t => {
+  t = t.replace(/(^|\s)\|(?=\s+[a-z])/g, '$1I');
+  return $('peso').checked ? t.replace(/[£$](?=\s?\d)/g, '₱') : t;
+};
+
 const clean = data => data.lines.map(line => {
   const words = line.words.filter(w => w.confidence >= 60 && (/[\p{L}\p{N}]/u.test(w.text) || /^[!-\/:-@\[-`{-~‘’“”–—…•·₱€£¥¢₹₩×÷±√π°©®™§¶∆]+$/u.test(w.text)));
   if (!words.length) return null;
   return {
-    text: words.map(w => w.text).join(' '),
+    text: fix(words.map(w => w.text).join(' ')),
     baseline: line.baseline,
     bbox: { x0: words[0].bbox.x0, x1: words[words.length - 1].bbox.x1, y0: line.bbox.y0, y1: line.bbox.y1 }
   };
@@ -126,7 +139,7 @@ $('save').onclick = async () => {
           const k = w / big.width;
           doc.setFont('helvetica', 'normal');
           for (const line of clean(data)) {
-            const text = line.text, b = line.bbox, unit = doc.getStringUnitWidth(text);
+            const text = line.text.replace(/₱/g, 'PHP '), b = line.bbox, unit = doc.getStringUnitWidth(text);
             if (!unit) continue;
             doc.setFontSize((b.x1 - b.x0) * k * doc.internal.scaleFactor / unit);
             const base = line.baseline ? (line.baseline.y0 + line.baseline.y1) / 2 : b.y1;
@@ -200,6 +213,43 @@ $('copy').onclick = async () => {
     $('all').select();
     $('status').textContent = 'Press and hold the text, then tap Copy.';
   }
+};
+
+try { $('key').value = localStorage.getItem('geminiKey') || ''; } catch (e) {}
+$('key').onchange = () => {
+  try { localStorage.setItem('geminiKey', $('key').value.trim()); } catch (e) {}
+};
+
+$('ai').onclick = async () => {
+  const say = t => $('aimsg').textContent = t;
+  const file = $('photo').files[0], key = $('key').value.trim();
+  if (!file) return say('Choose a photo first.');
+  if (!key) return say('Paste your API key first.');
+  if ($('photo').disabled) return say('Wait for the first reading to finish.');
+  $('ai').disabled = $('photo').disabled = true;
+  say('Asking Gemini...');
+  try {
+    const p = await load(file);
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ parts: [
+        { text: 'Transcribe all text in this image exactly, keeping line breaks, symbols and math. Ignore icons. Do not correct or explain anything. Reply with the text only.' },
+        { inline_data: { mime_type: 'image/jpeg', data: p.data.split(',')[1] } }
+      ] }] })
+    });
+    if (!res.ok) {
+      say(res.status === 429 ? 'Free limit reached. Try again later.' : 'Gemini refused the request (error ' + res.status + '). Check your key.');
+    } else {
+      const out = await res.json();
+      const text = (out.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('');
+      if (text) $('all').value = text;
+      say(text ? 'Done. The result is in All text. Check it against your photo.' : 'Gemini returned no text.');
+    }
+  } catch (e) {
+    say('Could not reach Gemini. Check your internet and try again.');
+  }
+  $('ai').disabled = $('photo').disabled = false;
 };
 </script>
 </body>
