@@ -120,6 +120,21 @@ main nav [data-tool]::after{display:none}
 main nav b{font-weight:400;align-self:center;max-width:9em;text-wrap:balance}
 #save,#again-pdf,#again-lens,#copy{border:12px solid transparent!important;border-image:var(--solid) 4 fill/12px!important;background:none!important;border-radius:0;color:#fff}
 progress{width:100%;height:20px;accent-color:var(--accent);margin-bottom:8px}
+/* compact, jobs and curved actions */
+body{font-size:17px}
+h1{font-size:clamp(2rem,10vw,2.8rem)}
+header svg{width:48px;height:48px}
+header img{width:56px}
+button{touch-action:manipulation}
+#save,#again-pdf,#again-lens,#copy,.acts button{border:0!important;border-image:none!important;background:var(--accent)!important;color:#fff;padding:10px 14px;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
+.job{background:var(--card);padding:10px 12px;margin:12px 0;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
+.job p{margin:0 0 6px;overflow-wrap:anywhere}
+.bar{height:18px;padding:3px;background:var(--line);clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
+.bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--accent) 0 8px,transparent 8px 11px)}
+.acts{display:flex;gap:8px;margin-top:8px}
+.acts button{flex:1}
+dialog{width:min(300px,85vw);border:4px solid var(--line);background:var(--card);color:var(--ink)}
+dialog input{width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -154,6 +169,7 @@ progress{width:100%;height:20px;accent-color:var(--accent);margin-bottom:8px}
   <label class="check"><input type="checkbox" id="smart" checked style="width:auto"> Make text selectable</label>
   <button class="primary" id="save">Make PDF</button>
   <p id="msg" role="status"></p>
+  <div id="pdf-jobs"></div>
   <button class="primary" id="again-pdf">Do another</button>
   </div>
 </section>
@@ -165,6 +181,7 @@ progress{width:100%;height:20px;accent-color:var(--accent);margin-bottom:8px}
   <label for="photo">Choose a photo</label>
   <input id="photo" type="file" accept="image/*">
   <p id="status" role="status"></p>
+  <div id="lens-jobs"></div>
   <div id="stage"></div>
   </div>
   <div class="pane" id="t2" hidden>
@@ -180,6 +197,7 @@ progress{width:100%;height:20px;accent-color:var(--accent);margin-bottom:8px}
 </section>
 </main>
 <div id="bar" hidden><button id="go-tools" aria-current="page">Tools</button><button id="go-prog">Progress</button><button id="go-hist">History</button></div>
+<dialog id="namer"><form method="dialog"><label for="fname">File name</label><input id="fname" type="text" maxlength="60"><div class="acts"><button value="ok">Save</button><button value="no" formnovalidate>Cancel</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -282,52 +300,48 @@ async function load(file) {
   return { data: c.toDataURL('image/jpeg', 0.92), w: c.width, h: c.height };
 }
 
-$('save').onclick = () => {
+$('save').onclick = async () => {
   if (!picked.length) return $('msg').textContent = 'Choose at least one photo.';
-  runPdf({ files: [...picked], smart: $('smart').checked, lines: [], pct: 0 });
+  const files = [...picked], smart = $('smart').checked;
+  const name = await askName('photos');
+  if (name) run({ kind: 'pdf', name: name + '.pdf', files, smart, lines: [] });
 };
-async function runPdf(job) {
-  const files = job.files;
-  if (!window.jspdf) return $('msg').textContent = 'The PDF tool did not load. Check your internet and refresh.';
-  $('save').disabled = true;
-  running.pdf = true;
-  await keep('pdf', job);
-  let name = '', doc, failed = [], page = 0;
-  try {
-    for (const file of files) {
-      name = file.name;
-      page++;
-      track('pdf', job, (page - 1) / files.length * 100, page / files.length * 100);
-      const p = await load(file);
-      const w = 210, h = w * p.h / p.w, dir = w > h ? 'l' : 'p';
-      if (!doc) doc = new jspdf.jsPDF({ unit: 'mm', format: [w, h], orientation: dir });
-      else doc.addPage([w, h], dir);
-      doc.addImage(p.data, 'JPEG', 0, 0, w, h);
-      if (!job.smart) continue;
-      try {
-        if (!job.lines[page - 1]) {
-          job.lines[page - 1] = await readRetry(p.data);
-          await keep('pdf', job);
-        }
-        for (const l of job.lines[page - 1]) {
-          const [y0, x0, y1, x1] = l.box_2d;
-          const text = plain(l.text), unit = doc.getStringUnitWidth(text);
-          if (!unit) continue;
-          const bw = (x1 - x0) / 1000 * w, bh = (y1 - y0) / 1000 * h;
-          doc.setFontSize(bh * 0.9 * doc.internal.scaleFactor);
-          doc.text(text, x0 / 1000 * w, y0 / 1000 * h + bh * 0.78, { renderingMode: 'invisible', horizontalScale: bw / doc.getTextWidth(text) });
-        }
-      } catch (e) { failed.push(page + ' (' + e.message + ')'); }
-    }
-    doc.save('photos.pdf');
-    await finish('pdf');
-    remember({ title: 'PDF, ' + files.length + ' photo(s)', blob: doc.output('blob') });
-    $('msg').textContent = failed.length ? 'PDF created, but no selectable text on page ' + failed.join(', ') : 'PDF created. Check your Downloads.';
-  } catch (e) {
-    $('msg').textContent = 'Could not use ' + name + '. Try a JPG or PNG photo.';
+function askName(fallback) {
+  const d = $('namer');
+  $('fname').value = fallback;
+  d.returnValue = '';
+  d.showModal();
+  $('fname').select();
+  return new Promise(ok => d.onclose = () => ok(d.returnValue === 'ok' && ($('fname').value.replace(/[\\/:*?"<>|]/g, '').replace(/\.pdf$/i, '').trim() || fallback)));
+}
+async function makePdf(job, signal) {
+  if (!window.jspdf) throw new Error('The PDF tool did not load. Check your internet and refresh.');
+  let doc;
+  const total = job.files.length, failed = [];
+  for (let i = 0; i < total; i++) {
+    signal.throwIfAborted();
+    track(job, i / total * 100, (i + 1) / total * 100);
+    const p = await load(job.files[i]);
+    const w = 210, h = w * p.h / p.w, dir = w > h ? 'l' : 'p';
+    if (!doc) doc = new jspdf.jsPDF({ unit: 'mm', format: [w, h], orientation: dir });
+    else doc.addPage([w, h], dir);
+    doc.addImage(p.data, 'JPEG', 0, 0, w, h);
+    if (!job.smart) continue;
+    try {
+      if (!job.lines[i]) { job.lines[i] = await readRetry(p.data, signal); await keep(job); }
+      for (const l of job.lines[i]) {
+        const [y0, x0, y1, x1] = l.box_2d, text = plain(l.text);
+        if (!doc.getStringUnitWidth(text)) continue;
+        const bw = (x1 - x0) / 1000 * w, bh = (y1 - y0) / 1000 * h;
+        doc.setFontSize(bh * 0.9 * doc.internal.scaleFactor);
+        doc.text(text, x0 / 1000 * w, y0 / 1000 * h + bh * 0.78, { renderingMode: 'invisible', horizontalScale: bw / doc.getTextWidth(text) });
+      }
+    } catch (e) { signal.throwIfAborted(); failed.push(i + 1); }
   }
-  stopTrack('pdf');
-  $('save').disabled = false;
+  signal.throwIfAborted();
+  doc.save(job.name);
+  remember({ title: job.name, name: job.name, blob: doc.output('blob') });
+  $('msg').textContent = failed.length ? 'PDF saved, but no selectable text on page ' + failed.join(', ') : 'PDF saved. Check your Downloads.';
 }
 
 // Standard PDF fonts lack some symbols, so swap in look-alikes
@@ -335,24 +349,25 @@ function plain(t) {
   const map = { '₱': 'PHP ', '“': '"', '”': '"', '‘': "'", '’': "'", '–': '-', '—': '-', '•': '-', '…': '...', '≤': '<=', '≥': '>=', '≠': '!=', '→': '->', '−': '-' };
   return t.replace(/[₱“”‘’–—•…≤≥≠→−]/g, c => map[c]);
 }
-async function readRetry(data) {
+async function readRetry(data, signal) {
   for (let i = 1; ; i++) {
-    try { return await readLines(data); }
+    try { return await readLines(data, signal); }
     catch (e) {
-      if (i === 3) throw e;
+      if (i === 3 || signal.aborted) throw e;
       await new Promise(r => setTimeout(r, i * 20000));
     }
   }
 }
 
 // Returns each line of text and where it sits (positions are 0 to 1000)
-async function readLines(data) {
+async function readLines(data, signal) {
   const key = apiKey;
   if (!key) throw new Error('Enter your API key first.');
   let res;
   try {
     res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
       method: 'POST',
+      signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
         contents: [{ parts: [
@@ -386,44 +401,38 @@ function openPane(tab) {
 }
 for (const t of document.querySelectorAll('.tabs button')) t.onclick = () => openPane(t);
 
+let latestScan;
 $('photo').onchange = () => {
   const file = $('photo').files[0];
-  if (file) runLens({ file, pct: 0 });
-};
-async function runLens(job) {
-  const file = job.file;
-  running.lens = true;
-  $('photo').disabled = true;
-  $('stage').replaceChildren();
-  $('all').value = '';
-  await keep('lens', job);
-  track('lens', job, 0, 100);
-  try {
-    const p = await load(file);
-    const img = new Image();
-    img.src = p.data;
-    await img.decode();
-    $('stage').append(img);
-    const lines = await readLines(p.data);
-    for (const l of lines) {
-      const [y0, x0, y1, x1] = l.box_2d, d = document.createElement('div');
-      d.textContent = l.text;
-      d.style.left = x0 / 10 + '%';
-      d.style.top = y0 / 10 + '%';
-      d.style.fontSize = (y1 - y0) / 1000 * p.h / p.w * 80 + 'cqw';
-      $('stage').append(d);
-      if (d.offsetWidth) d.style.transform = 'scaleX(' + (x1 - x0) / 1000 * $('stage').clientWidth / d.offsetWidth + ')';
-    }
-    await finish('lens');
-    $('all').value = lines.map(l => l.text).join('\n');
-    if ($('all').value) remember({ title: 'Text: ' + $('all').value.slice(0, 40), text: $('all').value });
-    $('status').textContent = lines.length ? 'Long-press the text on your photo to select it.' : 'No text found. Try a clearer photo.';
-  } catch (e) {
-    $('status').textContent = e.message;
-  }
-  stopTrack('lens');
-  $('photo').disabled = false;
   $('photo').value = '';
+  if (file) run({ kind: 'lens', name: file.name, file });
+};
+async function scan(job, signal) {
+  latestScan = job.id;
+  $('stage').replaceChildren();
+  $('all').value = $('status').textContent = '';
+  track(job, 0, 100);
+  const p = await load(job.file);
+  const lines = await readLines(p.data, signal);
+  signal.throwIfAborted();
+  const text = lines.map(l => l.text).join('\n');
+  if (text) remember({ title: 'Text: ' + text.slice(0, 40), text });
+  if (latestScan !== job.id) return toast('Scan done. See History.');
+  const img = new Image();
+  img.src = p.data;
+  await img.decode();
+  $('stage').replaceChildren(img);
+  for (const l of lines) {
+    const [y0, x0, y1, x1] = l.box_2d, d = document.createElement('div');
+    d.textContent = l.text;
+    d.style.left = x0 / 10 + '%';
+    d.style.top = y0 / 10 + '%';
+    d.style.fontSize = (y1 - y0) / 1000 * p.h / p.w * 80 + 'cqw';
+    $('stage').append(d);
+    if (d.offsetWidth) d.style.transform = 'scaleX(' + (x1 - x0) / 1000 * $('stage').clientWidth / d.offsetWidth + ')';
+  }
+  $('all').value = text;
+  $('status').textContent = text ? 'Long-press the text on your photo to select it.' : 'No text found. Try a clearer photo.';
 }
 
 let toastTimer;
@@ -453,7 +462,7 @@ $('again-pdf').onclick = () => {
   $('files').click();
 };
 $('again-lens').onclick = () => {
-  if ($('photo').disabled) return;
+  latestScan = null;
   openPane(document.querySelector('[data-pane=t1]'));
   $('stage').replaceChildren();
   $('all').value = $('status').textContent = $('photo').value = '';
@@ -484,7 +493,7 @@ async function showHistory() {
           if (item.blob) {
             const a = document.createElement('a');
             a.href = URL.createObjectURL(item.blob);
-            a.download = 'photos.pdf';
+            a.download = item.name || 'photos.pdf';
             a.click();
           } else {
             goTo('tools');
@@ -515,81 +524,93 @@ function goTo(where) {
 for (const n of ['tools', 'prog', 'hist']) $('go-' + n).onclick = () => goTo(n);
 
 // Unfinished work is saved on this device so it survives closing the browser
-const running = {}, timers = {}, jobs = {};
+const jobs = new Map(), ctl = {}, timers = {};
 const jobDb = new Promise((ok, no) => {
-  const r = indexedDB.open('karkeep-jobs', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('jobs');
+  const r = indexedDB.open('karkeep-queue', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('jobs', { keyPath: 'id' });
   r.onsuccess = () => ok(r.result);
   r.onerror = () => no(r.error);
 });
 jobDb.catch(() => {});
-async function store(mode, run) {
+async function store(mode, op) {
   try {
-    const r = run((await jobDb).transaction('jobs', mode).objectStore('jobs'));
+    const r = op((await jobDb).transaction('jobs', mode).objectStore('jobs'));
     return await new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   } catch (e) {}
 }
-async function keep(kind, job) { jobs[kind] = job; await store('readwrite', t => t.put(job, kind)); }
-async function finish(kind) {
-  stopTrack(kind);
-  delete jobs[kind];
-  await store('readwrite', t => t.delete(kind));
-  if (!$('prog').hidden) showProgress();
+async function keep(job) { if (jobs.has(job.id)) await store('readwrite', t => t.put(job)); }
+function drop(job) {
+  jobs.delete(job.id);
+  store('readwrite', t => t.delete(job.id));
+}
+async function run(job) {
+  job.id ||= Date.now();
+  job.pct ||= 1;
+  job.error = '';
+  jobs.set(job.id, job);
+  const c = ctl[job.id] = new AbortController();
+  render();
+  await keep(job);
+  try {
+    await (job.kind === 'pdf' ? makePdf : scan)(job, c.signal);
+    drop(job);
+  } catch (e) {
+    if (!c.signal.aborted) { job.error = e.message; keep(job); toast(e.message); }
+  }
+  if (ctl[job.id] !== c) return;
+  clearInterval(timers[job.id]);
+  delete ctl[job.id];
+  render();
+}
+function halt(job) {
+  if (ctl[job.id]) ctl[job.id].abort();
+  delete ctl[job.id];
+  clearInterval(timers[job.id]);
 }
 // Counts up while waiting and stops short of the next step until it really finishes
-function track(kind, job, from, to) {
-  clearInterval(timers[kind]);
+function track(job, from, to) {
+  clearInterval(timers[job.id]);
   let pct = Math.max(1, from);
-  const show = () => {
+  const step = () => {
     job.pct = Math.round(pct);
-    $(kind === 'pdf' ? 'msg' : 'status').textContent = job.pct + '%';
-    if (!$('prog').hidden) showProgress();
-  };
-  show();
-  timers[kind] = setInterval(() => {
     pct += (from + (to - from) * 0.95 - pct) * 0.04;
-    show();
-    store('readwrite', t => t.put(job, kind));
-  }, 1000);
+    render();
+  };
+  step();
+  timers[job.id] = setInterval(() => { step(); keep(job); }, 1000);
 }
-function stopTrack(kind) {
-  clearInterval(timers[kind]);
-  running[kind] = false;
-  if (!$('prog').hidden) showProgress();
+function card(job) {
+  const el = document.createElement('div');
+  el.className = 'job';
+  el.dataset.id = job.id;
+  el.innerHTML = '<p></p><div class="bar"><i></i></div><div class="acts"><button></button><button>Cancel</button></div>';
+  el.querySelector('p').textContent = job.name + (job.kind === 'pdf' ? ' (PDF conversion)' : ' (Text recognition)');
+  el.querySelector('p').append(document.createElement('br'), document.createElement('span'));
+  const [play, cancel] = el.querySelectorAll('button');
+  play.onclick = () => {
+    if (ctl[job.id]) { halt(job); keep(job); render(); }
+    else run(job);
+  };
+  cancel.onclick = () => { halt(job); drop(job); render(); };
+  return el;
 }
-async function showProgress() {
-  const rows = [];
-  for (const [kind, title] of [['pdf', 'Images to PDF'], ['lens', 'Copy text from image']]) {
-    const job = jobs[kind] || await store('readonly', t => t.get(kind));
-    if (!job) continue;
-    jobs[kind] = job;
-    const box = document.createElement('div'), label = document.createElement('p'), bar = document.createElement('progress');
-    label.textContent = title + ': ' + job.pct + '%' + (running[kind] ? '' : ' (paused)');
-    bar.max = 100;
-    bar.value = job.pct;
-    box.append(label, bar);
-    if (!running[kind]) {
-      const go = document.createElement('button'), drop = document.createElement('button');
-      go.textContent = 'Resume';
-      go.onclick = () => {
-        goTo('tools');
-        menu.hidden = true;
-        $(kind).hidden = false;
-        if (kind === 'lens') return runLens(job);
-        picked = [...job.files];
-        showPicked();
-        openPane(document.querySelector('[data-pane=p2]'));
-        runPdf(job);
-      };
-      drop.textContent = 'Discard';
-      drop.onclick = () => finish(kind);
-      box.append(go, ' ', drop);
+function render() {
+  for (const [box, kind] of [['prog'], ['pdf-jobs', 'pdf'], ['lens-jobs', 'lens']]) {
+    const list = [...jobs.values()].filter(j => !kind || j.kind === kind), host = $(box);
+    for (const el of [...host.children]) if (!list.some(j => j.id == el.dataset.id)) el.remove();
+    for (const job of list) {
+      let el = host.querySelector('[data-id="' + job.id + '"]');
+      if (!el) host.append(el = card(job));
+      el.querySelector('span').textContent = job.pct + '%' + (ctl[job.id] ? '' : job.error ? ' (stopped)' : ' (paused)');
+      el.querySelector('i').style.width = Math.floor(job.pct / 5) * 5 + '%';
+      el.querySelector('button').textContent = ctl[job.id] ? 'Pause' : 'Play';
     }
-    rows.push(box);
+    if (!kind && !list.length) host.textContent = 'Nothing in progress.';
+    else if (!kind) for (const n of [...host.childNodes]) if (n.nodeType === 3) n.remove();
   }
-  $('prog').replaceChildren(...rows);
-  if (!rows.length) $('prog').textContent = 'Nothing in progress.';
 }
+function showProgress() { render(); }
+store('readonly', t => t.getAll()).then(all => { for (const j of all || []) jobs.set(j.id, j); render(); });
 </script>
 </body>
 </html>
