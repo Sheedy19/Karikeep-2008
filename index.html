@@ -142,6 +142,17 @@ dialog input{width:100%;box-sizing:border-box}
 #cropbox{position:absolute;box-sizing:border-box;border:3px solid var(--accent);box-shadow:0 0 0 100vmax rgba(0,0,0,.5);touch-action:none;cursor:move}
 #cropbox i{position:absolute;width:32px;height:32px;background:var(--accent);border:3px solid #fff;box-sizing:border-box}
 [data-c=lt]{left:0;top:0}[data-c=rt]{right:0;top:0}[data-c=lb]{left:0;bottom:0}[data-c=rb]{right:0;bottom:0}
+#cropper{width:min(320px,86vw);padding:8px;font-size:15px}
+#cropimg{max-height:42vh}
+#cropbox{border-width:2px}
+#cropbox i{background:none;border:0;width:32px;height:32px}
+#cropbox i::after{content:"";position:absolute;width:16px;height:16px;background:var(--accent);clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,12px 0,12px 2px,14px 2px,14px 4px,16px 4px,16px 12px,14px 12px,14px 14px,12px 14px,12px 16px,4px 16px,4px 14px,2px 14px,2px 12px,0 12px)}
+[data-c=lt]::after{left:0;top:0}[data-c=rt]::after{right:0;top:0}[data-c=lb]::after{left:0;bottom:0}[data-c=rb]::after{right:0;bottom:0}
+#cropper .acts button{padding:6px 4px}
+.htabs{display:flex;gap:8px;margin:12px 0}
+.htabs button{flex:1}
+.htabs [aria-current]{border-image-source:var(--solid);color:#fff}
+#past small{opacity:.8}
 </style>
 </head>
 <body>
@@ -200,6 +211,7 @@ dialog input{width:100%;box-sizing:border-box}
 </section>
 <section id="prog" hidden></section>
 <section id="hist" hidden>
+  <div class="htabs"><button data-h="done" aria-current="page">Downloaded</button><button data-h="cancelled">Cancelled</button></div>
   <ul id="past"></ul>
 </section>
 </main>
@@ -542,14 +554,23 @@ async function remember(item) {
   try { (await dbReady).transaction('items', 'readwrite').objectStore('items').add({ ...item, date: Date.now() }); }
   catch (e) { toast('Could not save to history'); }
 }
+let historyTab = 'done';
+for (const t of document.querySelectorAll('.htabs button')) t.onclick = () => {
+  historyTab = t.dataset.h;
+  for (const b of t.parentElement.children) b.toggleAttribute('aria-current', b === t);
+  showHistory();
+};
 async function showHistory() {
   const past = $('past');
   try {
     const r = (await dbReady).transaction('items').objectStore('items').getAll();
     r.onsuccess = () => {
-      past.replaceChildren(...r.result.reverse().map(item => {
+      past.replaceChildren(...r.result.filter(i => !!i.cancelled === (historyTab === 'cancelled')).reverse().map(item => {
         const li = document.createElement('li'), b = document.createElement('button');
-        b.textContent = item.title + ' · ' + new Date(item.date).toLocaleString();
+        const when = document.createElement('small');
+        when.textContent = (item.cancelled ? 'Cancelled ' : item.blob ? 'Downloaded ' : 'Scanned ') + new Date(item.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+        b.append(item.title, document.createElement('br'), when);
+        b.disabled = !!item.cancelled;
         b.onclick = () => {
           if (item.blob) {
             const a = document.createElement('a');
@@ -569,7 +590,7 @@ async function showHistory() {
         li.append(b);
         return li;
       }));
-      if (!r.result.length) past.textContent = 'Nothing here yet.';
+      if (!past.children.length) past.textContent = 'Nothing here yet.';
     };
   } catch (e) { past.textContent = 'History is not available in this browser.'; }
 }
@@ -654,7 +675,12 @@ function card(job) {
     if (ctl[job.id]) { halt(job); keep(job); render(); }
     else run(job);
   };
-  cancel.onclick = () => { halt(job); drop(job); render(); };
+  cancel.onclick = () => {
+    halt(job);
+    drop(job);
+    remember({ title: job.name + (job.kind === 'pdf' ? ' (PDF conversion)' : ' (Text recognition)') + ' at ' + job.pct + '%', cancelled: true });
+    render();
+  };
   return el;
 }
 function render() {
