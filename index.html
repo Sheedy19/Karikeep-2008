@@ -184,6 +184,17 @@ main nav [data-tool=tr] span{font-size:28px}
 #options{max-height:50vh;overflow-y:auto;overscroll-behavior:contain}
 #options button{display:block;width:100%;margin:0 0 4px}
 #options [aria-current]{border-image-source:var(--solid);color:#fff}
+main nav [data-tool=tr]::before{display:none}
+.tags{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:8px 0}
+.tags[hidden]{display:none}
+.tags button{flex:0 0 auto;white-space:nowrap}
+.tags [aria-current]{border-image-source:var(--solid);color:#fff}
+/* curve every remaining square */
+#no-photo-curve{border:0;clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
+dialog{border:0!important;background:var(--line)!important;z-index:0;clip-path:polygon(0 12px,6px 12px,6px 6px,12px 6px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 6px,calc(100% - 6px) 6px,calc(100% - 6px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 6px) calc(100% - 12px),calc(100% - 6px) calc(100% - 6px),calc(100% - 12px) calc(100% - 6px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 6px),6px calc(100% - 6px),6px calc(100% - 12px),0 calc(100% - 12px))}
+dialog::before{content:"";position:absolute;inset:4px;z-index:-1;background:var(--card);clip-path:polygon(0 12px,6px 12px,6px 6px,12px 6px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 6px,calc(100% - 6px) 6px,calc(100% - 6px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 6px) calc(100% - 12px),calc(100% - 6px) calc(100% - 6px),calc(100% - 12px) calc(100% - 6px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 6px),6px calc(100% - 6px),6px calc(100% - 12px),0 calc(100% - 12px))}
+#cropbox{border-radius:10px}
+#bar:not([hidden]){clip-path:polygon(0 12px,6px 12px,6px 6px,12px 6px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 6px,calc(100% - 6px) 6px,calc(100% - 6px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 6px) calc(100% - 12px),calc(100% - 6px) calc(100% - 6px),calc(100% - 12px) calc(100% - 6px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 6px),6px calc(100% - 6px),6px calc(100% - 12px),0 calc(100% - 12px))}
 </style>
 </head>
 <body>
@@ -254,6 +265,7 @@ main nav [data-tool=tr] span{font-size:28px}
 <section id="prog" hidden></section>
 <section id="hist" hidden>
   <div class="htabs"><button data-h="done" aria-current="page">Downloaded</button><button data-h="cancelled">Cancelled</button></div>
+  <div class="tags"><button data-k="all" aria-current="page">All</button><button data-k="lens">Copy text from image</button><button data-k="pdf">Images to PDF</button><button data-k="tr">Translate</button></div>
   <ul id="past"></ul>
   <div id="detail" hidden></div>
 </section>
@@ -689,6 +701,7 @@ function showItem(item) {
   view.replaceChildren();
   $('past').hidden = true;
   view.hidden = false;
+  document.querySelector('.tags').hidden = true;
   add('button', 'Back to list').onclick = showHistory;
   add('h3', item.title);
   const tabs = add('div');
@@ -734,7 +747,13 @@ function showItem(item) {
     };
   } else add('p', 'No output. This job was cancelled.');
 }
-let historyTab = 'done';
+let historyTab = 'done', historyKind = 'all';
+const kindOf = i => i.blob || i.title.includes('(PDF conversion)') ? 'pdf' : i.title.startsWith('Translation to') ? 'tr' : 'lens';
+for (const t of document.querySelectorAll('.tags button')) t.onclick = () => {
+  historyKind = t.dataset.k;
+  for (const b of t.parentElement.children) b.toggleAttribute('aria-current', b === t);
+  showHistory();
+};
 for (const t of document.querySelectorAll('.htabs button')) t.onclick = () => {
   historyTab = t.dataset.h;
   for (const b of t.parentElement.children) b.toggleAttribute('aria-current', b === t);
@@ -743,11 +762,12 @@ for (const t of document.querySelectorAll('.htabs button')) t.onclick = () => {
 async function showHistory() {
   const past = $('past');
   past.hidden = false;
+  document.querySelector('.tags').hidden = false;
   $('detail').hidden = true;
   try {
     const r = (await dbReady).transaction('items').objectStore('items').getAll();
     r.onsuccess = () => {
-      past.replaceChildren(...r.result.filter(i => !!i.cancelled === (historyTab === 'cancelled')).reverse().map(item => {
+      past.replaceChildren(...r.result.filter(i => !!i.cancelled === (historyTab === 'cancelled') && (historyKind === 'all' || kindOf(i) === historyKind)).reverse().map(item => {
         const li = document.createElement('li'), b = document.createElement('button');
         const when = document.createElement('small');
         when.textContent = (item.cancelled ? 'Cancelled ' : item.blob ? 'Downloaded ' : 'Scanned ') + new Date(item.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
