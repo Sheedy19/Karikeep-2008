@@ -62,7 +62,13 @@ button,input:not([type=checkbox]),textarea,input::file-selector-button{border:12
 nav button[aria-current],button.primary,input::file-selector-button{border-image-source:var(--solid);color:#fff}
 /* highlight instead of dashed lines */
 :focus-visible{outline:0}
-button:focus-visible,input:focus-visible,textarea:focus-visible{filter:brightness(1.12) drop-shadow(0 0 0 var(--accent));background-color:color-mix(in srgb,var(--accent) 30%,transparent);background-clip:padding-box}
+button:focus-visible,input:focus-visible,textarea:focus-visible{filter:brightness(1.12)}
+button,input,textarea,label{-webkit-tap-highlight-color:transparent}
+/* selection and toast */
+#stage img{pointer-events:none;-webkit-user-select:none;user-select:none}
+#stage div{-webkit-user-select:text;user-select:text;cursor:text}
+#stage ::selection{background:rgba(26,115,232,.4)}
+#toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);white-space:nowrap;background:var(--accent);color:#fff;padding:10px 20px;border-radius:999px;z-index:20}
 </style>
 </head>
 <body>
@@ -92,6 +98,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{filter:brightnes
   <label><input type="checkbox" id="smart" checked style="width:auto"> Make text selectable</label>
   <button class="primary" id="save">Make PDF</button>
   <p id="msg" role="status"></p>
+  <button class="primary" id="again-pdf">Do another</button>
 </section>
 
 <section id="lens" hidden>
@@ -102,8 +109,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{filter:brightnes
   <label for="all">All text</label>
   <textarea id="all" rows="8"></textarea>
   <button class="primary" id="copy">Copy all</button>
+  <button class="primary" id="again-lens">Do another</button>
 </section>
 </main>
+<div id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -217,10 +226,10 @@ async function readLines(data) {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
         contents: [{ parts: [
-          { text: 'Transcribe every line of text exactly, keeping symbols and math. Do not correct anything. Ignore icons. Return a JSON array of {"text": string, "box_2d": [ymin, xmin, ymax, xmax]} with coordinates from 0 to 1000.' },
+          { text: 'Read the whole image from top to bottom. Transcribe every line completely, including every word, letter, number, punctuation mark and symbol, small or faint text too. Never skip, shorten or summarize. Before answering, check each line against the image. Do not correct anything. Ignore icons. Return a JSON array of {"text": string, "box_2d": [ymin, xmin, ymax, xmax]} with coordinates from 0 to 1000.' },
           { inline_data: { mime_type: 'image/jpeg', data: data.split(',')[1] } }
         ] }],
-        generationConfig: { responseMimeType: 'application/json' }
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 65536, thinkingConfig: { thinkingLevel: 'high' } }
       })
     });
   } catch (e) { throw new Error('Check your internet and try again.'); }
@@ -228,9 +237,10 @@ async function readLines(data) {
   if (!res.ok) throw new Error('Reading failed (error ' + res.status + '). Check your key.');
   try {
     const out = await res.json();
+    if (out.candidates[0].finishReason === 'MAX_TOKENS') throw new Error('cut off');
     const lines = JSON.parse(out.candidates[0].content.parts.map(x => x.text || '').join(''));
     return lines.filter(l => typeof l.text === 'string' && l.box_2d?.length === 4);
-  } catch (e) { throw new Error('The reply could not be read. Try again.'); }
+  } catch (e) { throw new Error(e.message === 'cut off' ? 'Too much text in one photo. Crop it into smaller parts.' : 'The reply could not be read. Try again.'); }
 }
 
 for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => {
@@ -273,14 +283,36 @@ $('photo').onchange = async () => {
   $('photo').value = '';
 };
 
-$('copy').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText($('all').value);
-    $('status').textContent = 'Copied.';
-  } catch (e) {
-    $('all').select();
-    $('status').textContent = 'Press and hold the text, then tap Copy.';
-  }
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').hidden = true, 2000);
+}
+$('copy').onclick = () => {
+  const box = $('all'), text = box.value;
+  if (!text) return toast('No text to copy yet');
+  box.focus();
+  box.select();
+  box.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  if (ok) { box.blur(); return toast('Successfully copied'); }
+  if (!navigator.clipboard) return toast('Press and hold the text to copy');
+  navigator.clipboard.writeText(text).then(() => toast('Successfully copied'), () => toast('Press and hold the text to copy'));
+};
+$('again-pdf').onclick = () => {
+  $('files').value = '';
+  $('list').replaceChildren();
+  $('msg').textContent = '';
+  $('files').click();
+};
+$('again-lens').onclick = () => {
+  if ($('photo').disabled) return;
+  $('stage').replaceChildren();
+  $('all').value = $('status').textContent = $('photo').value = '';
+  $('photo').click();
 };
 </script>
 </body>
