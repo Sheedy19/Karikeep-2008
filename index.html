@@ -69,6 +69,39 @@ button,input,textarea,label{-webkit-tap-highlight-color:transparent}
 #stage div{-webkit-user-select:text;user-select:text;cursor:text}
 #stage ::selection{background:rgba(26,115,232,.4)}
 #toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);white-space:nowrap;background:var(--accent);color:#fff;padding:10px 20px;border-radius:999px;z-index:20}
+/* menu, curves, checkbox */
+*{-webkit-tap-highlight-color:transparent}
+*:focus{outline:0}
+nav{flex-direction:column}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs button{flex:1}
+.tabs button[aria-current]{border-image-source:var(--solid);color:#fff}
+#toast{border:12px solid transparent;border-image:var(--solid) 4 fill/12px;background:none;border-radius:0;padding:0 8px}
+input[type=checkbox]{border:0;clip-path:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,18px 0,18px 3px,21px 3px,21px 6px,24px 6px,24px 18px,21px 18px,21px 21px,18px 21px,18px 24px,6px 24px,6px 21px,3px 21px,3px 18px,0 18px);background:var(--line)}
+input[type=checkbox]:checked{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M6 1h1v2H6v1H5v1H4v1H2V5H1V3h1v1h1v1h1V4h1V3h1V1z'/%3E%3C/svg%3E") center/18px no-repeat,var(--accent)}
+/* previews, no tool box */
+#list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0;list-style-position:inside}
+#list img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border:4px solid var(--line)}
+section{background:none;clip-path:none;padding:0;margin:16px 0}
+section::before{display:none}
+/* pdf icon */
+nav [data-tool=pdf]::before{content:"";width:28px;height:28px;flex:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+nav [data-tool=pdf]::after{content:"";width:34px;height:36px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 16' shape-rendering='crispEdges'%3E%3Cpath fill-rule='evenodd' d='M1 0h9l4 4v12H1zM2 1v14h11V5H9V1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM2 11h1v1h-1zM2 12h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM6 11h1v1h-1zM8 11h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM10 9h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM10 11h1v1h-1zM10 12h1v1h-1z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 16' shape-rendering='crispEdges'%3E%3Cpath fill-rule='evenodd' d='M1 0h9l4 4v12H1zM2 1v14h11V5H9V1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM2 11h1v1h-1zM2 12h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM6 11h1v1h-1zM8 11h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM10 9h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM10 11h1v1h-1zM10 12h1v1h-1z'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-tool=pdf]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill-rule='evenodd' d='M0 1h8v6H0zM1 2v4h1V5h1V4h1v1h1V4h1v1h1V2zM2 2h1v1H2z'/%3E%3C/svg%3E")}
+nav [data-tool=lens]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill-rule='evenodd' d='M1 0h6v8H1zM2 2h4v1H2zM2 4h4v1H2zM2 6h3v1H2z'/%3E%3C/svg%3E")}
+nav [data-tool=lens]::before{content:"";width:28px;height:28px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+nav [data-tool=pdf]{flex-direction:column}
+nav [data-tool=pdf]::before,nav [data-tool=pdf]::after{display:none}
+nav button span{display:flex;align-items:center;gap:12px}
+nav [data-tool=pdf]{flex-direction:row;justify-content:flex-start;gap:12px}
+nav button span{gap:4px}
+nav [data-tool=pdf]{position:relative;justify-content:center;padding-left:92px;padding-right:92px;min-height:60px}
+nav [data-tool=pdf] span{position:absolute;left:4px;top:50%;transform:translateY(-50%)}
+nav [data-tool=lens]{position:relative;justify-content:center;padding-left:36px;padding-right:36px;min-height:60px}
+nav [data-tool=lens]::before{position:absolute;left:4px;top:50%;transform:translateY(-50%)}
+#files{display:none}
+#list{list-style:none}
+#add{width:100%;height:100%;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body>
@@ -77,8 +110,8 @@ button,input,textarea,label{-webkit-tap-highlight-color:transparent}
 <p>I made this so your days feel a little lighter.</p></header>
 
 <nav>
-  <button aria-current="page" data-tab="pdf">Images to PDF</button>
-  <button data-tab="lens">Copy text</button>
+  <button data-tool="pdf"><span><svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M0 1h8v6H0zM1 2v4h1V5h1V4h1v1h1V4h1v1h1V2zM2 2h1v1H2z"/></svg><svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 0h1v1h1v1h1v1h1v1H6v1H5v1H4v1H3V5H0V2h3z"/></svg><svg width="34" height="32" viewBox="0 0 17 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 0h11l4 4v12H1zM2 1v14h13V5h-4V1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM3 11h1v1h-1zM3 12h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM11 9h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM11 11h1v1h-1zM11 12h1v1h-1z"/></svg></span>Images to PDF</button>
+  <button data-tool="lens">Copy text from image</button>
 </nav>
 
 <div id="lock">
@@ -91,25 +124,37 @@ button,input,textarea,label{-webkit-tap-highlight-color:transparent}
 <p id="lockmsg" role="status"></p>
 
 
-<section id="pdf">
+<section id="pdf" hidden>
+  <button class="back">Back</button>
+  <div class="tabs"><button data-pane="p1" aria-current="page">Photos</button><button data-pane="p2">Make PDF</button></div>
+  <div class="pane" id="p1">
   <label for="files">Choose photos</label>
   <input id="files" type="file" accept="image/*" multiple>
   <ol id="list"></ol>
-  <label><input type="checkbox" id="smart" checked style="width:auto"> Make text selectable</label>
+  </div>
+  <div class="pane" id="p2" hidden>
+  <label class="check"><input type="checkbox" id="smart" checked style="width:auto"> Make text selectable</label>
   <button class="primary" id="save">Make PDF</button>
   <p id="msg" role="status"></p>
   <button class="primary" id="again-pdf">Do another</button>
+  </div>
 </section>
 
 <section id="lens" hidden>
+  <button class="back">Back</button>
+  <div class="tabs"><button data-pane="t1" aria-current="page">Scan</button><button data-pane="t2">All text</button></div>
+  <div class="pane" id="t1">
   <label for="photo">Choose a photo</label>
   <input id="photo" type="file" accept="image/*">
   <p id="status" role="status"></p>
   <div id="stage"></div>
+  </div>
+  <div class="pane" id="t2" hidden>
   <label for="all">All text</label>
   <textarea id="all" rows="8"></textarea>
   <button class="primary" id="copy">Copy all</button>
   <button class="primary" id="again-lens">Do another</button>
+  </div>
 </section>
 </main>
 <div id="toast" role="status" hidden></div>
@@ -121,7 +166,7 @@ const $ = id => document.getElementById(id);
 let apiKey = '';
 try { localStorage.removeItem('geminiKey'); } catch (e) {}
 try { localStorage.removeItem('unlockedKey'); } catch (e) {}
-document.querySelector('nav').hidden = $('pdf').hidden = true;
+document.querySelector('nav').hidden = true;
 
 $('pass').onkeydown = e => { if (e.key === 'Enter') $('unlock').click(); };
 $('key').onkeydown = $('pass').onkeydown;
@@ -153,18 +198,39 @@ $('unlock').onclick = async () => {
   apiKey = $('key').value.trim();
   if (!apiKey) return $('lockmsg').textContent = 'Paste your API key below the password.';
   $('lock').hidden = true;
-  document.querySelector('nav').hidden = $('pdf').hidden = false;
+  document.querySelector('nav').hidden = false;
   $('lockmsg').textContent = '';
 };
 
-$('files').onchange = () => {
-  $('list').replaceChildren(...[...$('files').files].map(f => {
-    const li = document.createElement('li');
-    li.textContent = f.name;
+let picked = [];
+function showPicked(added = picked) {
+  const tiles = added.map(f => {
+    const li = document.createElement('li'), img = document.createElement('img');
+    img.src = URL.createObjectURL(f);
+    img.onload = () => URL.revokeObjectURL(img.src);
+    img.alt = f.name;
+    li.append(img);
     return li;
-  }));
+  });
+  const li = document.createElement('li'), add = document.createElement('button');
+  add.type = 'button';
+  add.id = 'add';
+  add.setAttribute('aria-label', 'Add photos');
+  add.innerHTML = '<svg width="40" height="40" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M3 0h2v3h3v2H5v3H3V5H0V3h3z"/></svg>';
+  add.onclick = () => $('files').click();
+  li.append(add);
+  // Add only the new photos so the ones already shown never reload
+  if (added === picked) return $('list').replaceChildren(...tiles, li);
+  $('list').lastElementChild.before(...tiles);
+}
+$('files').onchange = () => {
+  const added = [...$('files').files];
+  picked.push(...added);
+  $('files').value = '';
   $('msg').textContent = '';
+  showPicked(added);
 };
+showPicked();
 
 async function load(file) {
   const img = new Image();
@@ -182,15 +248,16 @@ async function load(file) {
 }
 
 $('save').onclick = async () => {
-  const files = [...$('files').files];
+  const files = [...picked];
   if (!files.length) return $('msg').textContent = 'Choose at least one photo.';
   if (!window.jspdf) return $('msg').textContent = 'The PDF tool did not load. Check your internet and refresh.';
   $('save').disabled = true;
-  let name = '', doc, failed = '';
+  let name = '', doc, failed = [], page = 0;
   try {
     for (const file of files) {
       name = file.name;
-      $('msg').textContent = 'Working on ' + name + '...';
+      page++;
+      $('msg').textContent = 'Page ' + page + ' of ' + files.length + '...';
       const p = await load(file);
       const w = 210, h = w * p.h / p.w, dir = w > h ? 'l' : 'p';
       if (!doc) doc = new jspdf.jsPDF({ unit: 'mm', format: [w, h], orientation: dir });
@@ -198,22 +265,38 @@ $('save').onclick = async () => {
       doc.addImage(p.data, 'JPEG', 0, 0, w, h);
       if (!$('smart').checked) continue;
       try {
-        for (const l of await readLines(p.data)) {
+        for (const l of await readRetry(p.data)) {
           const [y0, x0, y1, x1] = l.box_2d;
-          const text = l.text.replace(/₱/g, 'PHP '), unit = doc.getStringUnitWidth(text);
+          const text = plain(l.text), unit = doc.getStringUnitWidth(text);
           if (!unit) continue;
-          doc.setFontSize((x1 - x0) / 1000 * w * doc.internal.scaleFactor / unit);
-          doc.text(text, x0 / 1000 * w, (y0 + (y1 - y0) * 0.8) / 1000 * h, { renderingMode: 'invisible' });
+          const bw = (x1 - x0) / 1000 * w, bh = (y1 - y0) / 1000 * h;
+          doc.setFontSize(bh * 0.9 * doc.internal.scaleFactor);
+          doc.text(text, x0 / 1000 * w, y0 / 1000 * h + bh * 0.78, { renderingMode: 'invisible', horizontalScale: bw / doc.getTextWidth(text) });
         }
-      } catch (e) { failed = e.message; }
+      } catch (e) { failed.push(page + ' (' + e.message + ')'); }
     }
     doc.save('photos.pdf');
-    $('msg').textContent = failed ? 'PDF created, but some text is not selectable. ' + failed : 'PDF created. Check your Downloads.';
+    $('msg').textContent = failed.length ? 'PDF created, but no selectable text on page ' + failed.join(', ') : 'PDF created. Check your Downloads.';
   } catch (e) {
     $('msg').textContent = 'Could not use ' + name + '. Try a JPG or PNG photo.';
   }
   $('save').disabled = false;
 };
+
+// Standard PDF fonts lack some symbols, so swap in look-alikes
+function plain(t) {
+  const map = { '₱': 'PHP ', '“': '"', '”': '"', '‘': "'", '’': "'", '–': '-', '—': '-', '•': '-', '…': '...', '≤': '<=', '≥': '>=', '≠': '!=', '→': '->', '−': '-' };
+  return t.replace(/[₱“”‘’–—•…≤≥≠→−]/g, c => map[c]);
+}
+async function readRetry(data) {
+  for (let i = 1; ; i++) {
+    try { return await readLines(data); }
+    catch (e) {
+      if (i === 3) throw e;
+      await new Promise(r => setTimeout(r, i * 20000));
+    }
+  }
+}
 
 // Returns each line of text and where it sits (positions are 0 to 1000)
 async function readLines(data) {
@@ -226,7 +309,7 @@ async function readLines(data) {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
         contents: [{ parts: [
-          { text: 'Read the whole image from top to bottom. Transcribe every line completely, including every word, letter, number, punctuation mark and symbol, small or faint text too. Never skip, shorten or summarize. Before answering, check each line against the image. Do not correct anything. Ignore icons. Return a JSON array of {"text": string, "box_2d": [ymin, xmin, ymax, xmax]} with coordinates from 0 to 1000.' },
+          { text: 'Read the whole image from top to bottom. Transcribe every line completely, including every word, letter, number, punctuation mark and symbol, small or faint text too. Never skip, shorten or summarize. Before answering, check each line against the image. Do not correct anything. Ignore icons. Use one entry per visual line, with a tight box around that line only. Return a JSON array of {"text": string, "box_2d": [ymin, xmin, ymax, xmax]} with coordinates from 0 to 1000.' },
           { inline_data: { mime_type: 'image/jpeg', data: data.split(',')[1] } }
         ] }],
         generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 65536, thinkingConfig: { thinkingLevel: 'high' } }
@@ -239,17 +322,22 @@ async function readLines(data) {
     const out = await res.json();
     if (out.candidates[0].finishReason === 'MAX_TOKENS') throw new Error('cut off');
     const lines = JSON.parse(out.candidates[0].content.parts.map(x => x.text || '').join(''));
-    return lines.filter(l => typeof l.text === 'string' && l.box_2d?.length === 4);
+    return lines.filter(l => typeof l.text === 'string' && l.box_2d?.length === 4)
+      .sort((a, b) => a.box_2d[0] - b.box_2d[0] || a.box_2d[1] - b.box_2d[1]);
   } catch (e) { throw new Error(e.message === 'cut off' ? 'Too much text in one photo. Crop it into smaller parts.' : 'The reply could not be read. Try again.'); }
 }
 
-for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => {
-  for (const t of document.querySelectorAll('nav button')) {
+const menu = document.querySelector('nav');
+for (const b of menu.querySelectorAll('button')) b.onclick = () => { menu.hidden = true; $(b.dataset.tool).hidden = false; };
+for (const b of document.querySelectorAll('.back')) b.onclick = () => { b.closest('section').hidden = true; menu.hidden = false; };
+function openPane(tab) {
+  for (const t of tab.parentElement.children) {
     t.removeAttribute('aria-current');
-    $(t.dataset.tab).hidden = t !== tab;
+    $(t.dataset.pane).hidden = t !== tab;
   }
   tab.setAttribute('aria-current', 'page');
-};
+}
+for (const t of document.querySelectorAll('.tabs button')) t.onclick = () => openPane(t);
 
 $('photo').onchange = async () => {
   const file = $('photo').files[0];
@@ -303,13 +391,15 @@ $('copy').onclick = () => {
   navigator.clipboard.writeText(text).then(() => toast('Successfully copied'), () => toast('Press and hold the text to copy'));
 };
 $('again-pdf').onclick = () => {
-  $('files').value = '';
-  $('list').replaceChildren();
+  openPane(document.querySelector('[data-pane=p1]'));
+  picked = [];
+  showPicked();
   $('msg').textContent = '';
   $('files').click();
 };
 $('again-lens').onclick = () => {
   if ($('photo').disabled) return;
+  openPane(document.querySelector('[data-pane=t1]'));
   $('stage').replaceChildren();
   $('all').value = $('status').textContent = $('photo').value = '';
   $('photo').click();
