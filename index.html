@@ -153,6 +153,15 @@ dialog input{width:100%;box-sizing:border-box}
 .htabs button{flex:1}
 .htabs [aria-current]{border-image-source:var(--solid);color:#fff}
 #past small{opacity:.8}
+#cropwrap{overflow:visible;margin:12px}
+#cropdim{position:absolute;inset:0;background:rgba(0,0,0,.5);pointer-events:none}
+#cropbox{box-shadow:none}
+#cropbox i::after{width:12px;height:12px;left:10px!important;top:10px!important;right:auto!important;bottom:auto!important;clip-path:polygon(0 3px,3px 3px,3px 0,9px 0,9px 3px,12px 3px,12px 9px,9px 9px,9px 12px,3px 12px,3px 9px,0 9px)}
+[data-c=lt],[data-c=lb]{left:-17px!important}[data-c=rt],[data-c=rb]{right:-17px!important}
+[data-c=lt],[data-c=rt]{top:-17px!important}[data-c=lb],[data-c=rb]{bottom:-17px!important}
+#detail img{width:30%;aspect-ratio:1;object-fit:cover;margin:0 3% 8px 0}
+#detail textarea{width:100%;box-sizing:border-box}
+#detail button{width:100%;margin-bottom:8px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -213,11 +222,12 @@ dialog input{width:100%;box-sizing:border-box}
 <section id="hist" hidden>
   <div class="htabs"><button data-h="done" aria-current="page">Downloaded</button><button data-h="cancelled">Cancelled</button></div>
   <ul id="past"></ul>
+  <div id="detail" hidden></div>
 </section>
 </main>
 <div id="bar" hidden><button id="go-tools" aria-current="page">Tools</button><button id="go-prog">Progress</button><button id="go-hist">History</button></div>
 <dialog id="namer"><form method="dialog"><label for="fname">File name</label><input id="fname" type="text" maxlength="60"><div class="acts"><button value="ok">Save</button><button value="no" formnovalidate>Cancel</button></div></form></dialog>
-<dialog id="cropper"><form method="dialog"><p>Drag the corners to crop</p><div id="cropwrap"><img id="cropimg" alt="Photo to crop"><div id="cropbox"><i data-c="lt"></i><i data-c="rt"></i><i data-c="lb"></i><i data-c="rb"></i></div></div><div class="acts"><button value="ok">Crop</button><button value="full">Full photo</button><button value="no">Cancel</button></div></form></dialog>
+<dialog id="cropper"><form method="dialog"><p>Drag the corners to crop</p><div id="cropwrap"><img id="cropimg" alt="Photo to crop"><div id="cropdim"></div><div id="cropbox"><i data-c="lt"></i><i data-c="rt"></i><i data-c="lb"></i><i data-c="rb"></i></div></div><div class="acts"><button value="ok">Crop</button><button value="full">Full photo</button><button value="no">Cancel</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -360,7 +370,7 @@ async function makePdf(job, signal) {
   }
   signal.throwIfAborted();
   doc.save(job.name);
-  remember({ title: job.name, name: job.name, blob: doc.output('blob') });
+  remember({ title: job.name, name: job.name, blob: doc.output('blob'), input: job.files });
   $('msg').textContent = failed.length ? 'PDF saved, but no selectable text on page ' + failed.join(', ') : 'PDF saved. Check your Downloads.';
 }
 
@@ -423,6 +433,8 @@ for (const t of document.querySelectorAll('.tabs button')) t.onclick = () => ope
 
 let crop;
 function drawCrop() {
+  const { l, t, r, b } = crop;
+  $('cropdim').style.clipPath = `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${l}% ${t}%,${r}% ${t}%,${r}% ${b}%,${l}% ${b}%,${l}% ${t}%)`;
   Object.assign($('cropbox').style, { left: crop.l + '%', top: crop.t + '%', width: crop.r - crop.l + '%', height: crop.b - crop.t + '%' });
 }
 // Drag a corner to resize, or drag inside the box to move it
@@ -489,7 +501,7 @@ async function scan(job, signal) {
   const lines = await readLines(p.data, signal);
   signal.throwIfAborted();
   const text = lines.map(l => l.text).join('\n');
-  if (text) remember({ title: job.name + ' (text)', text });
+  if (text) remember({ title: job.name + ' (text)', text, input: [job.file] });
   if (latestScan !== job.id) return toast('Scan done. See History.');
   const img = new Image();
   img.src = p.data;
@@ -554,6 +566,46 @@ async function remember(item) {
   try { (await dbReady).transaction('items', 'readwrite').objectStore('items').add({ ...item, date: Date.now() }); }
   catch (e) { toast('Could not save to history'); }
 }
+function showItem(item) {
+  const view = $('detail');
+  const add = (tag, text) => {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    view.append(el);
+    return el;
+  };
+  view.replaceChildren();
+  $('past').hidden = true;
+  view.hidden = false;
+  add('button', 'Back to list').onclick = showHistory;
+  add('h3', item.title);
+  add('h4', 'Input');
+  if (!item.input) add('p', 'The input was not saved for this older entry.');
+  for (const file of item.input || []) {
+    const img = add('img');
+    img.alt = file.name;
+    img.src = URL.createObjectURL(file);
+    img.onload = () => URL.revokeObjectURL(img.src);
+  }
+  add('h4', 'Output');
+  if (item.blob) {
+    add('button', 'Download ' + (item.name || 'photos.pdf')).onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(item.blob);
+      a.download = item.name || 'photos.pdf';
+      a.click();
+    };
+  } else if (item.text) {
+    const box = add('textarea');
+    box.value = item.text;
+    box.readOnly = true;
+    box.rows = 10;
+    add('button', 'Copy all').onclick = () => {
+      box.select();
+      toast(document.execCommand('copy') ? 'Successfully copied' : 'Press and hold the text to copy');
+    };
+  } else add('p', 'No output. This job was cancelled.');
+}
 let historyTab = 'done';
 for (const t of document.querySelectorAll('.htabs button')) t.onclick = () => {
   historyTab = t.dataset.h;
@@ -562,6 +614,8 @@ for (const t of document.querySelectorAll('.htabs button')) t.onclick = () => {
 };
 async function showHistory() {
   const past = $('past');
+  past.hidden = false;
+  $('detail').hidden = true;
   try {
     const r = (await dbReady).transaction('items').objectStore('items').getAll();
     r.onsuccess = () => {
@@ -570,23 +624,7 @@ async function showHistory() {
         const when = document.createElement('small');
         when.textContent = (item.cancelled ? 'Cancelled ' : item.blob ? 'Downloaded ' : 'Scanned ') + new Date(item.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
         b.append(item.title, document.createElement('br'), when);
-        b.disabled = !!item.cancelled;
-        b.onclick = () => {
-          if (item.blob) {
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(item.blob);
-            a.download = item.name || 'photos.pdf';
-            a.click();
-          } else {
-            goTo('tools');
-            menu.hidden = true;
-            $('lens').hidden = false;
-            $('stage').replaceChildren();
-            $('status').textContent = '';
-            $('all').value = item.text;
-            openPane(document.querySelector('[data-pane=t2]'));
-          }
-        };
+        b.onclick = () => showItem(item);
         li.append(b);
         return li;
       }));
@@ -678,7 +716,7 @@ function card(job) {
   cancel.onclick = () => {
     halt(job);
     drop(job);
-    remember({ title: job.name + (job.kind === 'pdf' ? ' (PDF conversion)' : ' (Text recognition)') + ' at ' + job.pct + '%', cancelled: true });
+    remember({ title: job.name + (job.kind === 'pdf' ? ' (PDF conversion)' : ' (Text recognition)') + ' at ' + job.pct + '%', cancelled: true, input: job.files || [job.file] });
     render();
   };
   return el;
