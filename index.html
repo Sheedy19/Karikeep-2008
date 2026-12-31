@@ -162,6 +162,8 @@ dialog input{width:100%;box-sizing:border-box}
 #detail img{width:30%;aspect-ratio:1;object-fit:cover;margin:0 3% 8px 0}
 #detail textarea{width:100%;box-sizing:border-box}
 #detail button{width:100%;margin-bottom:8px;overflow-wrap:anywhere}
+#detail [hidden]{display:none}
+#detail .htabs button{flex:1;margin:0}
 </style>
 </head>
 <body>
@@ -568,10 +570,11 @@ async function remember(item) {
 }
 function showItem(item) {
   const view = $('detail');
+  let pane = view;
   const add = (tag, text) => {
     const el = document.createElement(tag);
     if (text) el.textContent = text;
-    view.append(el);
+    pane.append(el);
     return el;
   };
   view.replaceChildren();
@@ -579,7 +582,22 @@ function showItem(item) {
   view.hidden = false;
   add('button', 'Back to list').onclick = showHistory;
   add('h3', item.title);
-  add('h4', 'Input');
+  const tabs = add('div');
+  tabs.className = 'htabs';
+  const input = add('div'), output = add('div');
+  const open = which => {
+    input.hidden = which !== 0;
+    output.hidden = which !== 1;
+    [...tabs.children].forEach((t, i) => t.toggleAttribute('aria-current', i === which));
+  };
+  ['Input', 'Output'].forEach((label, i) => {
+    const t = document.createElement('button');
+    t.textContent = label;
+    t.onclick = () => open(i);
+    tabs.append(t);
+  });
+  open(0);
+  pane = input;
   if (!item.input) add('p', 'The input was not saved for this older entry.');
   for (const file of item.input || []) {
     const img = add('img');
@@ -587,7 +605,7 @@ function showItem(item) {
     img.src = URL.createObjectURL(file);
     img.onload = () => URL.revokeObjectURL(img.src);
   }
-  add('h4', 'Output');
+  pane = output;
   if (item.blob) {
     add('button', 'Download ' + (item.name || 'photos.pdf')).onclick = () => {
       const a = document.createElement('a');
