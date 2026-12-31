@@ -195,6 +195,9 @@ dialog{border:0!important;background:var(--line)!important;z-index:0;clip-path:p
 dialog::before{content:"";position:absolute;inset:4px;z-index:-1;background:var(--card);clip-path:polygon(0 12px,6px 12px,6px 6px,12px 6px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 6px,calc(100% - 6px) 6px,calc(100% - 6px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 6px) calc(100% - 12px),calc(100% - 6px) calc(100% - 6px),calc(100% - 12px) calc(100% - 6px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 6px),6px calc(100% - 6px),6px calc(100% - 12px),0 calc(100% - 12px))}
 #cropbox{border-radius:10px}
 #bar:not([hidden]){clip-path:polygon(0 12px,6px 12px,6px 6px,12px 6px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 6px,calc(100% - 6px) 6px,calc(100% - 6px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 6px) calc(100% - 12px),calc(100% - 6px) calc(100% - 6px),calc(100% - 12px) calc(100% - 6px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 6px),6px calc(100% - 6px),6px calc(100% - 12px),0 calc(100% - 12px))}
+#itembox{width:min(360px,92vw);max-height:80vh;box-sizing:border-box;padding:14px;color:var(--ink);overflow:hidden}
+#detail{max-height:calc(80vh - 28px);overflow-y:auto}
+#itembox::backdrop{background:rgba(36,16,44,.7)}
 </style>
 </head>
 <body>
@@ -267,7 +270,7 @@ dialog::before{content:"";position:absolute;inset:4px;z-index:-1;background:var(
   <div class="htabs"><button data-h="done" aria-current="page">Downloaded</button><button data-h="cancelled">Cancelled</button></div>
   <div class="tags"><button data-k="all" aria-current="page">All</button><button data-k="lens">Copy text from image</button><button data-k="pdf">Images to PDF</button><button data-k="tr">Translate</button></div>
   <ul id="past"></ul>
-  <div id="detail" hidden></div>
+  
 </section>
 </main>
 <div id="bar" hidden><button id="go-tools" aria-current="page">Tools</button><button id="go-prog">Progress</button><button id="go-hist">History</button></div>
@@ -275,6 +278,7 @@ dialog::before{content:"";position:absolute;inset:4px;z-index:-1;background:var(
 <dialog id="cropper"><form method="dialog"><p>Drag the corners to crop</p><div id="cropwrap"><img id="cropimg" alt="Photo to crop"><div id="cropdim"></div><div id="cropbox"><i data-c="lt"></i><i data-c="rt"></i><i data-c="lb"></i><i data-c="rb"></i></div></div><div class="acts"><button value="ok">Crop</button><button value="full">Full photo</button><button value="no">Cancel</button></div></form></dialog>
 <dialog id="viewer" aria-label="Full photo"><img id="fullimg" alt=""><form method="dialog" class="acts"><button>Close</button></form></dialog>
 <dialog id="picker" aria-labelledby="picktitle"><p id="picktitle"></p><div id="options"></div><form method="dialog" class="acts"><button>Close</button></form></dialog>
+<dialog id="itembox" aria-label="History item"><div id="detail"></div></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -699,10 +703,8 @@ function showItem(item) {
     return el;
   };
   view.replaceChildren();
-  $('past').hidden = true;
-  view.hidden = false;
-  document.querySelector('.tags').hidden = true;
-  add('button', 'Back to list').onclick = showHistory;
+  if (!$('itembox').open) $('itembox').showModal();
+  add('button', 'Close').onclick = () => $('itembox').close();
   add('h3', item.title);
   const tabs = add('div');
   tabs.className = 'htabs';
@@ -763,7 +765,6 @@ async function showHistory() {
   const past = $('past');
   past.hidden = false;
   document.querySelector('.tags').hidden = false;
-  $('detail').hidden = true;
   try {
     const r = (await dbReady).transaction('items').objectStore('items').getAll();
     r.onsuccess = () => {
