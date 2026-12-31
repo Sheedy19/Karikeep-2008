@@ -102,6 +102,22 @@ nav [data-tool=lens]::before{position:absolute;left:4px;top:50%;transform:transl
 #files{display:none}
 #list{list-style:none}
 #add{width:100%;height:100%;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center}
+/* square tools and bottom bar */
+main nav:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:12px}
+main nav [data-tool]{position:static;aspect-ratio:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:4px;min-width:0}
+main nav [data-tool] span,main nav [data-tool]::before{position:static;transform:none}
+main nav [data-tool=lens]::before{width:48px;height:48px}
+main{padding-bottom:100px}
+#bar:not([hidden]){position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:4px solid var(--line);z-index:10}
+#bar button{flex:1}
+#bar [aria-current]{border-image-source:var(--solid);color:#fff}
+#past{list-style:none;padding:0}
+#past button{width:100%;margin-bottom:8px;text-align:left;overflow-wrap:anywhere}
+#toast{bottom:96px}
+main nav [data-tool]{display:grid;grid-template-rows:56px 3em;align-content:center;justify-items:center;text-align:center;line-height:1.2}
+main nav [data-tool] span,main nav [data-tool]::before{align-self:center}
+main nav [data-tool]::after{display:none}
+main nav b{font-weight:400;align-self:center;max-width:9em;text-wrap:balance}
 </style>
 </head>
 <body>
@@ -110,8 +126,8 @@ nav [data-tool=lens]::before{position:absolute;left:4px;top:50%;transform:transl
 <p>I made this so your days feel a little lighter.</p></header>
 
 <nav>
-  <button data-tool="pdf"><span><svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M0 1h8v6H0zM1 2v4h1V5h1V4h1v1h1V4h1v1h1V2zM2 2h1v1H2z"/></svg><svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 0h1v1h1v1h1v1h1v1H6v1H5v1H4v1H3V5H0V2h3z"/></svg><svg width="34" height="32" viewBox="0 0 17 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 0h11l4 4v12H1zM2 1v14h13V5h-4V1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM3 11h1v1h-1zM3 12h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM11 9h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM11 11h1v1h-1zM11 12h1v1h-1z"/></svg></span>Images to PDF</button>
-  <button data-tool="lens">Copy text from image</button>
+  <button data-tool="pdf"><span><svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M0 1h8v6H0zM1 2v4h1V5h1V4h1v1h1V4h1v1h1V2zM2 2h1v1H2z"/></svg><svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 0h1v1h1v1h1v1h1v1H6v1H5v1H4v1H3V5H0V2h3z"/></svg><svg width="34" height="32" viewBox="0 0 17 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 0h11l4 4v12H1zM2 1v14h13V5h-4V1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM3 11h1v1h-1zM3 12h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM11 9h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM11 11h1v1h-1zM11 12h1v1h-1z"/></svg></span><b>Images to PDF</b></button>
+  <button data-tool="lens"><b>Copy text from image</b></button>
 </nav>
 
 <div id="lock">
@@ -156,7 +172,11 @@ nav [data-tool=lens]::before{position:absolute;left:4px;top:50%;transform:transl
   <button class="primary" id="again-lens">Do another</button>
   </div>
 </section>
+<section id="hist" hidden>
+  <ul id="past"></ul>
+</section>
 </main>
+<div id="bar" hidden><button id="go-tools" aria-current="page">Tools</button><button id="go-hist">History</button></div>
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -197,7 +217,19 @@ $('unlock').onclick = async () => {
   if (hash !== 'b37e0d8f88e6c1d8fa38b87a831d94985e308661272f981a22d8abcf5eaba9c6') return $('lockmsg').textContent = 'Wrong password. Try again.';
   apiKey = $('key').value.trim();
   if (!apiKey) return $('lockmsg').textContent = 'Paste your API key below the password.';
+  $('unlock').disabled = true;
+  $('lockmsg').textContent = 'Checking your API key...';
+  let problem = '';
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': apiKey }, signal: AbortSignal.timeout(15000) });
+    if ([400, 401, 403].includes(res.status)) problem = 'Wrong API key. Check it and try again.';
+    else if (!res.ok && res.status !== 429) problem = 'Could not check the key (error ' + res.status + '). Try again.';
+  } catch (e) { problem = 'Could not check the key. Check your internet and try again.'; }
+  $('unlock').disabled = false;
+  if (problem) return $('lockmsg').textContent = problem;
+  $('lockmsg').textContent = '';
   $('lock').hidden = true;
+  $('bar').hidden = false;
   document.querySelector('nav').hidden = false;
   $('lockmsg').textContent = '';
 };
@@ -276,6 +308,7 @@ $('save').onclick = async () => {
       } catch (e) { failed.push(page + ' (' + e.message + ')'); }
     }
     doc.save('photos.pdf');
+    remember({ title: 'PDF, ' + files.length + ' photo(s)', blob: doc.output('blob') });
     $('msg').textContent = failed.length ? 'PDF created, but no selectable text on page ' + failed.join(', ') : 'PDF created. Check your Downloads.';
   } catch (e) {
     $('msg').textContent = 'Could not use ' + name + '. Try a JPG or PNG photo.';
@@ -363,6 +396,7 @@ $('photo').onchange = async () => {
       if (d.offsetWidth) d.style.transform = 'scaleX(' + (x1 - x0) / 1000 * $('stage').clientWidth / d.offsetWidth + ')';
     }
     $('all').value = lines.map(l => l.text).join('\n');
+    if ($('all').value) remember({ title: 'Text: ' + $('all').value.slice(0, 40), text: $('all').value });
     $('status').textContent = lines.length ? 'Long-press the text on your photo to select it.' : 'No text found. Try a clearer photo.';
   } catch (e) {
     $('status').textContent = e.message;
@@ -404,6 +438,60 @@ $('again-lens').onclick = () => {
   $('all').value = $('status').textContent = $('photo').value = '';
   $('photo').click();
 };
+
+// History is kept in this browser only
+const dbReady = new Promise((ok, no) => {
+  const r = indexedDB.open('karkeep', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('items', { autoIncrement: true });
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => no(r.error);
+});
+dbReady.catch(() => {});
+async function remember(item) {
+  try { (await dbReady).transaction('items', 'readwrite').objectStore('items').add({ ...item, date: Date.now() }); }
+  catch (e) { toast('Could not save to history'); }
+}
+async function showHistory() {
+  const past = $('past');
+  try {
+    const r = (await dbReady).transaction('items').objectStore('items').getAll();
+    r.onsuccess = () => {
+      past.replaceChildren(...r.result.reverse().map(item => {
+        const li = document.createElement('li'), b = document.createElement('button');
+        b.textContent = item.title + ' · ' + new Date(item.date).toLocaleString();
+        b.onclick = () => {
+          if (item.blob) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(item.blob);
+            a.download = 'photos.pdf';
+            a.click();
+          } else {
+            goTo(false);
+            menu.hidden = true;
+            $('lens').hidden = false;
+            $('stage').replaceChildren();
+            $('status').textContent = '';
+            $('all').value = item.text;
+            openPane(document.querySelector('[data-pane=t2]'));
+          }
+        };
+        li.append(b);
+        return li;
+      }));
+      if (!r.result.length) past.textContent = 'Nothing here yet.';
+    };
+  } catch (e) { past.textContent = 'History is not available in this browser.'; }
+}
+function goTo(history) {
+  $('pdf').hidden = $('lens').hidden = true;
+  menu.hidden = history;
+  $('hist').hidden = !history;
+  $('go-hist').toggleAttribute('aria-current', history);
+  $('go-tools').toggleAttribute('aria-current', !history);
+  if (history) showHistory();
+}
+$('go-tools').onclick = () => goTo(false);
+$('go-hist').onclick = () => goTo(true);
 </script>
 </body>
 </html>
