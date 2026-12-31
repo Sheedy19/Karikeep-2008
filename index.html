@@ -174,6 +174,16 @@ dialog input{width:100%;box-sizing:border-box}
 .langs{display:flex;gap:8px;margin:16px 0 8px}
 .langs select{flex:1;min-width:0;font:inherit;padding:8px;border:4px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 #translated{width:100%;box-sizing:border-box;margin:8px 0}
+#src{width:100%;box-sizing:border-box}
+main nav [data-tool=tr] span{font-size:28px}
+.langs select[hidden]{display:none}
+.langs button{flex:1;min-width:0}
+#swap{flex:0 0 auto}
+#picker{width:min(300px,86vw);box-sizing:border-box;padding:12px;border:0;background:var(--card);color:var(--ink);clip-path:polygon(0 12px,4px 12px,4px 4px,12px 4px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 4px) calc(100% - 12px),calc(100% - 4px) calc(100% - 4px),calc(100% - 12px) calc(100% - 4px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 12px),0 calc(100% - 12px))}
+#picker::backdrop{background:rgba(36,16,44,.7)}
+#options{max-height:50vh;overflow-y:auto;overscroll-behavior:contain}
+#options button{display:block;width:100%;margin:0 0 4px}
+#options [aria-current]{border-image-source:var(--solid);color:#fff}
 </style>
 </head>
 <body>
@@ -184,6 +194,7 @@ dialog input{width:100%;box-sizing:border-box}
 <nav>
   <button data-tool="pdf"><span><svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M0 1h8v6H0zM1 2v4h1V5h1V4h1v1h1V4h1v1h1V2zM2 2h1v1H2z"/></svg><svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 0h1v1h1v1h1v1h1v1H6v1H5v1H4v1H3V5H0V2h3z"/></svg><svg width="34" height="32" viewBox="0 0 17 16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1 0h11l4 4v12H1zM2 1v14h13V5h-4V1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM3 11h1v1h-1zM3 12h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM11 9h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM11 11h1v1h-1zM11 12h1v1h-1z"/></svg></span><b>Images to PDF</b></button>
   <button data-tool="lens"><b>Copy text from image</b></button>
+  <button data-tool="tr"><span aria-hidden="true">A ⇆ あ</span><b>Translate</b></button>
 </nav>
 
 <div id="lock">
@@ -228,11 +239,17 @@ dialog input{width:100%;box-sizing:border-box}
   <textarea id="all" rows="8"></textarea>
   <button class="primary" id="copy">Copy all</button>
   <button class="primary" id="again-lens">Do another</button>
+  
+  </div>
+</section>
+<section id="tr" hidden>
+  <button class="back">Back</button>
   <div class="langs"><select id="from" aria-label="Translate from"></select><button id="swap" aria-label="Swap languages">&#8646;</button><select id="to" aria-label="Translate to"></select></div>
+  <label for="src">Text</label>
+  <textarea id="src" rows="6" placeholder="Type or paste text here"></textarea>
   <button class="primary" id="translate">Translate</button>
   <textarea id="translated" rows="8" readonly aria-label="Translation"></textarea>
   <button class="primary" id="copy-tr">Copy translation</button>
-  </div>
 </section>
 <section id="prog" hidden></section>
 <section id="hist" hidden>
@@ -245,6 +262,7 @@ dialog input{width:100%;box-sizing:border-box}
 <dialog id="namer"><form method="dialog"><label for="fname">File name</label><input id="fname" type="text" maxlength="60"><div class="acts"><button value="ok">Save</button><button value="no" formnovalidate>Cancel</button></div></form></dialog>
 <dialog id="cropper"><form method="dialog"><p>Drag the corners to crop</p><div id="cropwrap"><img id="cropimg" alt="Photo to crop"><div id="cropdim"></div><div id="cropbox"><i data-c="lt"></i><i data-c="rt"></i><i data-c="lb"></i><i data-c="rb"></i></div></div><div class="acts"><button value="ok">Crop</button><button value="full">Full photo</button><button value="no">Cancel</button></div></form></dialog>
 <dialog id="viewer" aria-label="Full photo"><img id="fullimg" alt=""><form method="dialog" class="acts"><button>Close</button></form></dialog>
+<dialog id="picker" aria-labelledby="picktitle"><p id="picktitle"></p><div id="options"></div><form method="dialog" class="acts"><button>Close</button></form></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -517,15 +535,37 @@ const LANGS = ['Bisaya (Cebuano)','Tagalog','English','Arabic','Chinese (Simplif
 LANGS.splice(3, LANGS.length - 3, ...LANGS.slice(3).sort());
 $('from').append(new Option('Detect language', ''), ...LANGS.map(l => new Option(l)));
 $('to').append(...LANGS.map(l => new Option(l)));
+// The selects hold the values; these buttons and the floating box are what people see
+const faces = ['from', 'to'].map(id => {
+  const select = $(id), face = document.createElement('button');
+  select.hidden = true;
+  select.after(face);
+  const show = () => face.textContent = select.selectedOptions[0].text + ' ▾';
+  show();
+  face.onclick = () => {
+    $('picktitle').textContent = id === 'from' ? 'Translate from' : 'Translate to';
+    $('options').replaceChildren(...[...select.options].map(o => {
+      const b = document.createElement('button');
+      b.textContent = o.text;
+      if (o.selected) b.setAttribute('aria-current', 'true');
+      b.onclick = () => { select.value = o.value; show(); $('picker').close(); };
+      return b;
+    }));
+    $('picker').showModal();
+    $('options').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+  };
+  return show;
+});
 $('swap').onclick = () => {
   const from = $('from').value, to = $('to').value;
   $('from').value = to;
   $('to').value = from || 'English';
-  if ($('translated').value) [$('all').value, $('translated').value] = [$('translated').value, $('all').value];
+  faces.forEach(show => show());
+  if ($('translated').value) [$('src').value, $('translated').value] = [$('translated').value, $('src').value];
 };
 $('translate').onclick = async () => {
-  const text = $('all').value.trim(), to = $('to').value, from = $('from').value || 'the detected language';
-  if (!text) return toast('Scan a photo first');
+  const text = $('src').value.trim(), to = $('to').value, from = $('from').value || 'the detected language';
+  if (!text) return toast('Type or paste some text first');
   $('translate').disabled = true;
   $('translate').textContent = 'Translating...';
   try {
@@ -542,7 +582,7 @@ $('translate').onclick = async () => {
     const result = c?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('').trim();
     if (!result || c.finishReason === 'MAX_TOKENS') throw new Error('The translation was incomplete. Try a shorter text.');
     $('translated').value = result;
-    remember({ title: 'Translation to ' + to, text: result });
+    remember({ title: 'Translation to ' + to, text: result, source: text, input: [] });
   } catch (e) { toast(e.message || 'Check your internet and try again.'); }
   $('translate').disabled = false;
   $('translate').textContent = 'Translate';
@@ -566,7 +606,7 @@ $('photo').onchange = async () => {
 async function scan(job, signal) {
   latestScan = job.id;
   $('stage').replaceChildren();
-  $('all').value = $('status').textContent = $('translated').value = '';
+  $('all').value = $('status').textContent = '';
   track(job, 0, 100);
   const p = await load(job.file);
   const lines = await readLines(p.data, signal);
@@ -667,7 +707,8 @@ function showItem(item) {
   });
   open(0);
   pane = input;
-  if (!item.input) add('p', 'The input was not saved for this older entry.');
+  if (item.source) add('p', item.source).style.whiteSpace = 'pre-wrap';
+  else if (!item.input) add('p', 'The input was not saved for this older entry.');
   for (const file of item.input || []) {
     const img = add('img');
     img.alt = file.name;
@@ -720,7 +761,7 @@ async function showHistory() {
   } catch (e) { past.textContent = 'History is not available in this browser.'; }
 }
 function goTo(where) {
-  $('pdf').hidden = $('lens').hidden = true;
+  $('pdf').hidden = $('lens').hidden = $('tr').hidden = true;
   menu.hidden = where !== 'tools';
   $('prog').hidden = where !== 'prog';
   $('hist').hidden = where !== 'hist';
