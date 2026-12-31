@@ -118,6 +118,8 @@ main nav [data-tool]{display:grid;grid-template-rows:56px 3em;align-content:cent
 main nav [data-tool] span,main nav [data-tool]::before{align-self:center}
 main nav [data-tool]::after{display:none}
 main nav b{font-weight:400;align-self:center;max-width:9em;text-wrap:balance}
+#save,#again-pdf,#again-lens,#copy{border:12px solid transparent!important;border-image:var(--solid) 4 fill/12px!important;background:none!important;border-radius:0;color:#fff}
+progress{width:100%;height:20px;accent-color:var(--accent);margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -172,11 +174,12 @@ main nav b{font-weight:400;align-self:center;max-width:9em;text-wrap:balance}
   <button class="primary" id="again-lens">Do another</button>
   </div>
 </section>
+<section id="prog" hidden></section>
 <section id="hist" hidden>
   <ul id="past"></ul>
 </section>
 </main>
-<div id="bar" hidden><button id="go-tools" aria-current="page">Tools</button><button id="go-hist">History</button></div>
+<div id="bar" hidden><button id="go-tools" aria-current="page">Tools</button><button id="go-prog">Progress</button><button id="go-hist">History</button></div>
 <div id="toast" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -279,25 +282,34 @@ async function load(file) {
   return { data: c.toDataURL('image/jpeg', 0.92), w: c.width, h: c.height };
 }
 
-$('save').onclick = async () => {
-  const files = [...picked];
-  if (!files.length) return $('msg').textContent = 'Choose at least one photo.';
+$('save').onclick = () => {
+  if (!picked.length) return $('msg').textContent = 'Choose at least one photo.';
+  runPdf({ files: [...picked], smart: $('smart').checked, lines: [], pct: 0 });
+};
+async function runPdf(job) {
+  const files = job.files;
   if (!window.jspdf) return $('msg').textContent = 'The PDF tool did not load. Check your internet and refresh.';
   $('save').disabled = true;
+  running.pdf = true;
+  await keep('pdf', job);
   let name = '', doc, failed = [], page = 0;
   try {
     for (const file of files) {
       name = file.name;
       page++;
-      $('msg').textContent = 'Page ' + page + ' of ' + files.length + '...';
+      track('pdf', job, (page - 1) / files.length * 100, page / files.length * 100);
       const p = await load(file);
       const w = 210, h = w * p.h / p.w, dir = w > h ? 'l' : 'p';
       if (!doc) doc = new jspdf.jsPDF({ unit: 'mm', format: [w, h], orientation: dir });
       else doc.addPage([w, h], dir);
       doc.addImage(p.data, 'JPEG', 0, 0, w, h);
-      if (!$('smart').checked) continue;
+      if (!job.smart) continue;
       try {
-        for (const l of await readRetry(p.data)) {
+        if (!job.lines[page - 1]) {
+          job.lines[page - 1] = await readRetry(p.data);
+          await keep('pdf', job);
+        }
+        for (const l of job.lines[page - 1]) {
           const [y0, x0, y1, x1] = l.box_2d;
           const text = plain(l.text), unit = doc.getStringUnitWidth(text);
           if (!unit) continue;
@@ -308,13 +320,15 @@ $('save').onclick = async () => {
       } catch (e) { failed.push(page + ' (' + e.message + ')'); }
     }
     doc.save('photos.pdf');
+    await finish('pdf');
     remember({ title: 'PDF, ' + files.length + ' photo(s)', blob: doc.output('blob') });
     $('msg').textContent = failed.length ? 'PDF created, but no selectable text on page ' + failed.join(', ') : 'PDF created. Check your Downloads.';
   } catch (e) {
     $('msg').textContent = 'Could not use ' + name + '. Try a JPG or PNG photo.';
   }
+  stopTrack('pdf');
   $('save').disabled = false;
-};
+}
 
 // Standard PDF fonts lack some symbols, so swap in look-alikes
 function plain(t) {
@@ -372,13 +386,18 @@ function openPane(tab) {
 }
 for (const t of document.querySelectorAll('.tabs button')) t.onclick = () => openPane(t);
 
-$('photo').onchange = async () => {
+$('photo').onchange = () => {
   const file = $('photo').files[0];
-  if (!file) return;
+  if (file) runLens({ file, pct: 0 });
+};
+async function runLens(job) {
+  const file = job.file;
+  running.lens = true;
   $('photo').disabled = true;
   $('stage').replaceChildren();
   $('all').value = '';
-  $('status').textContent = 'Reading your photo...';
+  await keep('lens', job);
+  track('lens', job, 0, 100);
   try {
     const p = await load(file);
     const img = new Image();
@@ -395,15 +414,17 @@ $('photo').onchange = async () => {
       $('stage').append(d);
       if (d.offsetWidth) d.style.transform = 'scaleX(' + (x1 - x0) / 1000 * $('stage').clientWidth / d.offsetWidth + ')';
     }
+    await finish('lens');
     $('all').value = lines.map(l => l.text).join('\n');
     if ($('all').value) remember({ title: 'Text: ' + $('all').value.slice(0, 40), text: $('all').value });
     $('status').textContent = lines.length ? 'Long-press the text on your photo to select it.' : 'No text found. Try a clearer photo.';
   } catch (e) {
     $('status').textContent = e.message;
   }
+  stopTrack('lens');
   $('photo').disabled = false;
   $('photo').value = '';
-};
+}
 
 let toastTimer;
 function toast(text) {
@@ -466,7 +487,7 @@ async function showHistory() {
             a.download = 'photos.pdf';
             a.click();
           } else {
-            goTo(false);
+            goTo('tools');
             menu.hidden = true;
             $('lens').hidden = false;
             $('stage').replaceChildren();
@@ -482,16 +503,93 @@ async function showHistory() {
     };
   } catch (e) { past.textContent = 'History is not available in this browser.'; }
 }
-function goTo(history) {
+function goTo(where) {
   $('pdf').hidden = $('lens').hidden = true;
-  menu.hidden = history;
-  $('hist').hidden = !history;
-  $('go-hist').toggleAttribute('aria-current', history);
-  $('go-tools').toggleAttribute('aria-current', !history);
-  if (history) showHistory();
+  menu.hidden = where !== 'tools';
+  $('prog').hidden = where !== 'prog';
+  $('hist').hidden = where !== 'hist';
+  for (const n of ['tools', 'prog', 'hist']) $('go-' + n).toggleAttribute('aria-current', n === where);
+  if (where === 'hist') showHistory();
+  if (where === 'prog') showProgress();
 }
-$('go-tools').onclick = () => goTo(false);
-$('go-hist').onclick = () => goTo(true);
+for (const n of ['tools', 'prog', 'hist']) $('go-' + n).onclick = () => goTo(n);
+
+// Unfinished work is saved on this device so it survives closing the browser
+const running = {}, timers = {}, jobs = {};
+const jobDb = new Promise((ok, no) => {
+  const r = indexedDB.open('karkeep-jobs', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('jobs');
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => no(r.error);
+});
+jobDb.catch(() => {});
+async function store(mode, run) {
+  try {
+    const r = run((await jobDb).transaction('jobs', mode).objectStore('jobs'));
+    return await new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  } catch (e) {}
+}
+async function keep(kind, job) { jobs[kind] = job; await store('readwrite', t => t.put(job, kind)); }
+async function finish(kind) {
+  stopTrack(kind);
+  delete jobs[kind];
+  await store('readwrite', t => t.delete(kind));
+  if (!$('prog').hidden) showProgress();
+}
+// Counts up while waiting and stops short of the next step until it really finishes
+function track(kind, job, from, to) {
+  clearInterval(timers[kind]);
+  let pct = Math.max(1, from);
+  const show = () => {
+    job.pct = Math.round(pct);
+    $(kind === 'pdf' ? 'msg' : 'status').textContent = job.pct + '%';
+    if (!$('prog').hidden) showProgress();
+  };
+  show();
+  timers[kind] = setInterval(() => {
+    pct += (from + (to - from) * 0.95 - pct) * 0.04;
+    show();
+    store('readwrite', t => t.put(job, kind));
+  }, 1000);
+}
+function stopTrack(kind) {
+  clearInterval(timers[kind]);
+  running[kind] = false;
+  if (!$('prog').hidden) showProgress();
+}
+async function showProgress() {
+  const rows = [];
+  for (const [kind, title] of [['pdf', 'Images to PDF'], ['lens', 'Copy text from image']]) {
+    const job = jobs[kind] || await store('readonly', t => t.get(kind));
+    if (!job) continue;
+    jobs[kind] = job;
+    const box = document.createElement('div'), label = document.createElement('p'), bar = document.createElement('progress');
+    label.textContent = title + ': ' + job.pct + '%' + (running[kind] ? '' : ' (paused)');
+    bar.max = 100;
+    bar.value = job.pct;
+    box.append(label, bar);
+    if (!running[kind]) {
+      const go = document.createElement('button'), drop = document.createElement('button');
+      go.textContent = 'Resume';
+      go.onclick = () => {
+        goTo('tools');
+        menu.hidden = true;
+        $(kind).hidden = false;
+        if (kind === 'lens') return runLens(job);
+        picked = [...job.files];
+        showPicked();
+        openPane(document.querySelector('[data-pane=p2]'));
+        runPdf(job);
+      };
+      drop.textContent = 'Discard';
+      drop.onclick = () => finish(kind);
+      box.append(go, ' ', drop);
+    }
+    rows.push(box);
+  }
+  $('prog').replaceChildren(...rows);
+  if (!rows.length) $('prog').textContent = 'Nothing in progress.';
+}
 </script>
 </body>
 </html>
