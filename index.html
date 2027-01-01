@@ -312,6 +312,7 @@ dialog::before{content:"";position:absolute;inset:4px;z-index:-1;background:var(
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx@9.8.1/dist/index.iife.js"></script>
+<script>window.docxLib = window.docx; // docx-preview reuses the name "docx"</script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -764,7 +765,7 @@ async function readPages(data, signal, mime = 'application/pdf') {
   } catch (e) { throw new Error('Part of the file could not be read. Press Play to try again.'); }
 }
 function buildDocx(blocks) {
-  const { Document, Packer, Paragraph, PageBreak, TextRun, Table, TableRow, TableCell, WidthType } = docx;
+  const { Document, Packer, Paragraph, PageBreak, TextRun, Table, TableRow, TableCell, WidthType } = window.docxLib;
   // Word cannot open files that contain control characters
   const clean = t => String(t ?? '').replace(/[\x00-\x08\x0B-\x1F]/g, '');
   const runs = (t, bold) => clean(t).split('\n').map((line, i) => new TextRun({ text: line, bold, break: i ? 1 : 0 }));
@@ -793,7 +794,7 @@ function buildDocx(blocks) {
   return Packer.toBlob(new Document({ sections: [{ children: out }] }));
 }
 async function makeWord(job, signal) {
-  if (!window.PDFLib || !window.docx) throw new Error('The Word tool did not load. Check your internet and refresh.');
+  if (!window.PDFLib || !window.docxLib) throw new Error('The Word tool did not load. Check your internet and refresh.');
   track(job, 0, 5);
   let source;
   try { source = await PDFLib.PDFDocument.load(await job.file.arrayBuffer()); }
@@ -841,7 +842,7 @@ $('shots').onchange = async () => {
   if (name) run({ kind: 'i2w', name: name.replace(/\.docx$/i, '') + '.docx', files, parts: [] });
 };
 async function makeImageWord(job, signal) {
-  if (!window.docx) throw new Error('The Word tool did not load. Check your internet and refresh.');
+  if (!window.docxLib) throw new Error('The Word tool did not load. Check your internet and refresh.');
   const total = job.files.length;
   for (let i = 0; i < total; i++) {
     signal.throwIfAborted();
