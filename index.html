@@ -131,6 +131,10 @@ button{touch-action:manipulation}
 .job p{margin:0 0 6px;overflow-wrap:anywhere}
 .bar{height:18px;padding:3px;background:var(--line);clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
 .bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--accent) 0 8px,transparent 8px 11px)}
+.bar{overflow:hidden}
+.bar i{width:35%}
+.bar i.on{animation:slide 1.4s linear infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 .acts{display:flex;gap:8px;margin-top:8px}
 .acts button{flex:1}
 dialog{width:min(300px,85vw);border:4px solid var(--line);background:var(--card);color:var(--ink)}
@@ -212,7 +216,7 @@ dialog::before{content:"";position:absolute;inset:4px;z-index:-1;background:var(
   <button data-tool="tr"><span aria-hidden="true"><svg width="21" height="27" viewBox="0 0 7 9" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM0 7h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1z"/></svg><svg width="18" height="18" viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M6 0h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM2 8h1v1h-1z"/></svg><svg width="27" height="27" viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M3 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM3 2h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM8 6h1v1h-1zM0 7h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1z"/></svg></span><b>Translate</b></button>
   <button data-tool="word"><span aria-hidden="true"><svg width="34" height="34" viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h9v9H0zM1 2v5h2V6h1V5h1v1h1v1h2V2H7v3H6V4H3v1H2V2z"/></svg></span><b>PDF to Word</b></button>
   <button data-tool="w2p"><span aria-hidden="true"><svg width="34" height="34" viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor"><path fill-rule="evenodd" d="M0 0h9v9H0zM1 2v5h2V6h1V5h1v1h1v1h2V2H7v3H6V4H3v1H2V2z"/></svg></span><b>Word to PDF</b></button>
-  <button data-tool="i2w"><span aria-hidden="true"><svg width="34" height="34" viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor"><path fill-rule="evenodd" d="M0 0h9v9H0zM1 1v7h7V1zM2 2h2v2H2zM1 8l3-3 1 1 1-1 2 2v1z"/></svg></span><b>Image to Word</b></button>
+  <button data-tool="i2w"><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M0 1h8v6H0zM1 2v4h1V5h1V4h1v1h1V4h1v1h1V2zM2 2h1v1H2z"/></svg><svg width="14" height="14" viewBox="0 0 7 7" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 0h1v1h1v1h1v1h1v1H6v1H5v1H4v1H3V5H0V2h3z"/></svg><svg width="34" height="34" viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h9v9H0zM1 2v5h2V6h1V5h1v1h1v1h2V2H7v3H6V4H3v1H2V2z"/></svg></span><b>Image to Word</b></button>
 </nav>
 
 <div id="lock">
@@ -273,7 +277,6 @@ dialog::before{content:"";position:absolute;inset:4px;z-index:-1;background:var(
   <button class="back">Back</button>
   <label for="doc">Choose a PDF</label>
   <input id="doc" type="file" accept="application/pdf,.pdf">
-  <p>The PDF is sent to Gemini to be read, so avoid private documents. Layout and pictures may not match, so check the result.</p>
   <p id="wordmsg" role="status"></p>
   <div id="word-jobs"></div>
 </section>
@@ -281,7 +284,6 @@ dialog::before{content:"";position:absolute;inset:4px;z-index:-1;background:var(
   <button class="back">Back</button>
   <label for="docx">Choose a Word file (.docx)</label>
   <input id="docx" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-  <p>This stays on your device. Fonts and page breaks can differ a little, so check the result.</p>
   <p id="w2pmsg" role="status"></p>
   <div id="w2p-jobs"></div>
 </section>
@@ -289,7 +291,6 @@ dialog::before{content:"";position:absolute;inset:4px;z-index:-1;background:var(
   <button class="back">Back</button>
   <label for="shots">Choose photos (in page order)</label>
   <input id="shots" type="file" accept="image/*" multiple>
-  <p>Photos are sent to Gemini to be read, so avoid private documents. Each photo starts a new page.</p>
   <p id="i2wmsg" role="status"></p>
   <div id="i2w-jobs"></div>
 </section>
@@ -1243,7 +1244,7 @@ function render() {
       let el = host.querySelector('[data-id="' + job.id + '"]');
       if (!el) host.append(el = card(job));
       el.querySelector('span').textContent = job.pct + '%' + (ctl[job.id] ? '' : job.error ? ' (stopped)' : ' (paused)');
-      el.querySelector('i').style.width = Math.floor(job.pct / 5) * 5 + '%';
+      el.querySelector('i').classList.toggle('on', !!ctl[job.id]);
       el.querySelector('.acts button:nth-child(2)').textContent = ctl[job.id] ? 'Pause' : 'Play';
     }
     if (!kind && !list.length) host.textContent = 'Nothing in progress.';
